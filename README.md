@@ -263,12 +263,42 @@ CI runs the same commands plus `flutter build web --release` and
 
 ## Roadmap
 
-- [ ] Program editor (custom days, exercises and set schemes)
-- [ ] Accounts + multi-device sync
-- [ ] Session reminders / rest notifications
-- [ ] More programs (5/3/1, GZCLP, block periodization)
-- [ ] Export/import and CSV reports
-- [ ] Wearable/HR integration
+The product definition and priority order live in
+[`docs/product-roadmap.md`](docs/product-roadmap.md). The current plan:
+
+**Shipped**
+
+- [x] Program editor (custom days, exercises and per-set schemes)
+- [x] Program templates (5/3/1, GZCLP, block periodization) with progression
+- [x] Session reminders and rest-timer notifications
+- [x] Export/import backups and CSV reports
+- [x] Optional PostgreSQL plan cache and provider diagnostics
+
+**Next — v0.2 Smart Start**
+
+- [ ] Goal-based onboarding (hypertrophy / strength / body composition)
+- [ ] Offline deterministic program generation from onboarding answers
+- [ ] Optional AI program refinement with deterministic fallback
+- [ ] Regenerate program safely without losing manual edits
+
+**Then — v0.3 Accountability**
+
+- [ ] Body weight and measurement diary with trend chart
+- [ ] Progress photo diary with local storage and compare view
+- [ ] Personalized motivation engine driven by the user's own progress
+- [ ] Opt-in playful re-engagement nudges with caps and quiet hours
+- [ ] Backup schema v2 for the new data
+
+**Later — v0.4 Clarity**
+
+- [ ] Experience-based terminology (plain language vs technical)
+- [ ] UX simplification pass for the core training loop
+- [ ] Beginner inline guidance
+
+**Parallel**
+
+- [ ] Accounts + multi-device sync (must include the new profile and diary data)
+- [ ] Wearable / heart-rate integration (can feed the motivation engine)
 
 ## License
 
