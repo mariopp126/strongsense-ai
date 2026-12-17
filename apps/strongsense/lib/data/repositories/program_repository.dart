@@ -8,12 +8,12 @@ class ProgramRepository {
 
   final AppDatabase _database;
 
-  static const String _recordKey = 'default';
+  static const String recordKey = 'default';
 
   Future<TrainingProgram> loadOrSeed() async {
     final stored = await _database
         .store(AppDatabase.programsStore)
-        .record(_recordKey)
+        .record(recordKey)
         .get(_database.db);
     if (stored != null) {
       try {
@@ -29,6 +29,6 @@ class ProgramRepository {
 
   Future<void> save(TrainingProgram program) => _database
       .store(AppDatabase.programsStore)
-      .record(_recordKey)
+      .record(recordKey)
       .put(_database.db, program.toJson());
 }

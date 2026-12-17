@@ -1,0 +1,695 @@
+{
+  "version": 1,
+  "exercises": [
+    {
+      "id": "ex-squat",
+      "name": "Squat",
+      "nameEs": "Sentadilla",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes",
+        "core"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 75.0
+    },
+    {
+      "id": "ex-bench",
+      "name": "Bench Press",
+      "nameEs": "Press de banca",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [
+        "shoulders",
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 75.0
+    },
+    {
+      "id": "ex-deadlift",
+      "name": "Conventional Deadlift",
+      "nameEs": "Peso muerto convencional",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "back",
+        "glutes"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 80.0
+    },
+    {
+      "id": "ex-ohp",
+      "name": "Overhead Press",
+      "nameEs": "Press militar",
+      "primaryMuscle": "shoulders",
+      "secondaryMuscles": [
+        "arms",
+        "core"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 40.0
+    },
+    {
+      "id": "ex-front-squat",
+      "name": "Front Squat",
+      "nameEs": "Sentadilla frontal",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 50.0
+    },
+    {
+      "id": "ex-rdl",
+      "name": "Romanian Deadlift",
+      "nameEs": "Peso muerto rumano",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 60.0
+    },
+    {
+      "id": "ex-close-grip-bench",
+      "name": "Close-Grip Bench Press",
+      "nameEs": "Press de banca agarre cerrado",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 50.0
+    },
+    {
+      "id": "ex-barbell-row",
+      "name": "Barbell Row",
+      "nameEs": "Remo con barra",
+      "primaryMuscle": "back",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 50.0
+    },
+    {
+      "id": "ex-good-morning",
+      "name": "Good Morning",
+      "nameEs": "Buenos días",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 40.0
+    },
+    {
+      "id": "ex-barbell-curl",
+      "name": "Barbell Curl",
+      "nameEs": "Curl con barra",
+      "primaryMuscle": "arms",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-pause-squat",
+      "name": "Pause Squats",
+      "nameEs": "Sentadillas con pausa",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 60.0
+    },
+    {
+      "id": "ex-spoto",
+      "name": "Spoto Press",
+      "nameEs": "Press Spoto",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "barbell_only"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 55.0
+    },
+    {
+      "id": "ex-db-bench-press",
+      "name": "Dumbbell Bench Press",
+      "nameEs": "Press de banca con mancuernas",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [
+        "shoulders",
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-incline-db-press",
+      "name": "Incline DB Press",
+      "nameEs": "Press inclinado con mancuernas",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [
+        "shoulders"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-db-shoulder-press",
+      "name": "Seated DB Shoulder Press",
+      "nameEs": "Press militar sentado con mancuernas",
+      "primaryMuscle": "shoulders",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 15.0
+    },
+    {
+      "id": "ex-db-lateral-raise",
+      "name": "Dumbbell Lateral Raises",
+      "nameEs": "Elevaciones laterales con mancuernas",
+      "primaryMuscle": "shoulders",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 7.5
+    },
+    {
+      "id": "ex-db-row",
+      "name": "One-Arm Dumbbell Row",
+      "nameEs": "Remo con mancuerna",
+      "primaryMuscle": "back",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-db-curl",
+      "name": "Dumbbell Bicep Curls",
+      "nameEs": "Curl de bíceps con mancuernas",
+      "primaryMuscle": "arms",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 10.0
+    },
+    {
+      "id": "ex-db-rdl",
+      "name": "Dumbbell Romanian Deadlift",
+      "nameEs": "Peso muerto rumano con mancuernas",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-goblet-squat",
+      "name": "Goblet Squats",
+      "nameEs": "Sentadilla goblet",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-bulgarian-split-squat",
+      "name": "Bulgarian Split Squat",
+      "nameEs": "Sentadilla búlgara",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 10.0
+    },
+    {
+      "id": "ex-farmers-carry",
+      "name": "Farmer's Carry",
+      "nameEs": "Paseo del granjero",
+      "primaryMuscle": "core",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-push-up",
+      "name": "Push-Ups",
+      "nameEs": "Flexiones",
+      "primaryMuscle": "chest",
+      "secondaryMuscles": [
+        "shoulders",
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-inverted-row",
+      "name": "Inverted Row",
+      "nameEs": "Remo invertido",
+      "primaryMuscle": "back",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-pull-up",
+      "name": "Pull-Ups",
+      "nameEs": "Dominadas",
+      "primaryMuscle": "back",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": true,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-glute-bridge",
+      "name": "Glute Bridge",
+      "nameEs": "Puente de glúteos",
+      "primaryMuscle": "glutes",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-plank",
+      "name": "Plank",
+      "nameEs": "Plancha",
+      "primaryMuscle": "core",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-hanging-leg-raise",
+      "name": "Hanging Leg Raise",
+      "nameEs": "Elevación de piernas colgado",
+      "primaryMuscle": "core",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-back-extension",
+      "name": "Back Extension",
+      "nameEs": "Extensión lumbar",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [
+        "glutes"
+      ],
+      "equipment": [
+        "full_gym",
+        "home_basics"
+      ],
+      "isCompound": false,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    },
+    {
+      "id": "ex-leg-press",
+      "name": "Leg Press",
+      "nameEs": "Prensa de piernas",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 90.0
+    },
+    {
+      "id": "ex-leg-extension",
+      "name": "Leg Extensions",
+      "nameEs": "Extensiones de cuádriceps",
+      "primaryMuscle": "quads",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 30.0
+    },
+    {
+      "id": "ex-hamstring-curl",
+      "name": "Hamstring Curls",
+      "nameEs": "Curl femoral",
+      "primaryMuscle": "hamstrings",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 30.0
+    },
+    {
+      "id": "ex-calf-raise",
+      "name": "Calf Raises",
+      "nameEs": "Elevación de gemelos",
+      "primaryMuscle": "calves",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 40.0
+    },
+    {
+      "id": "ex-lat-pulldown",
+      "name": "Lat Pulldowns",
+      "nameEs": "Jalón al pecho",
+      "primaryMuscle": "back",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 40.0
+    },
+    {
+      "id": "ex-chest-supported-row",
+      "name": "Chest-Supported Rows",
+      "nameEs": "Remo con apoyo en pecho",
+      "primaryMuscle": "back",
+      "secondaryMuscles": [
+        "arms"
+      ],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": true,
+      "isBodyweight": false,
+      "defaultLoadKg": 40.0
+    },
+    {
+      "id": "ex-cable-lateral-raise",
+      "name": "Cable Lateral Raises",
+      "nameEs": "Elevaciones laterales en polea",
+      "primaryMuscle": "shoulders",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 7.5
+    },
+    {
+      "id": "ex-triceps-pushdown",
+      "name": "Triceps Rope Pushdowns",
+      "nameEs": "Extensiones de tríceps en polea",
+      "primaryMuscle": "arms",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 20.0
+    },
+    {
+      "id": "ex-face-pull",
+      "name": "Face Pulls",
+      "nameEs": "Face pulls",
+      "primaryMuscle": "shoulders",
+      "secondaryMuscles": [
+        "back"
+      ],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": false,
+      "defaultLoadKg": 15.0
+    },
+    {
+      "id": "ex-ab-wheel",
+      "name": "Ab Wheel",
+      "nameEs": "Rueda abdominal",
+      "primaryMuscle": "core",
+      "secondaryMuscles": [],
+      "equipment": [
+        "full_gym"
+      ],
+      "isCompound": false,
+      "isBodyweight": true,
+      "defaultLoadKg": null
+    }
+  ],
+  "archetypes": [
+    {
+      "id": "strength_foundation",
+      "name": "Strength foundation",
+      "goals": [
+        "strength"
+      ],
+      "minDays": 2,
+      "maxDays": 6,
+      "templateId": null
+    },
+    {
+      "id": "hypertrophy_full_body",
+      "name": "Hypertrophy full body",
+      "goals": [
+        "hypertrophy"
+      ],
+      "minDays": 2,
+      "maxDays": 2,
+      "templateId": null
+    },
+    {
+      "id": "hypertrophy_upper_lower",
+      "name": "Hypertrophy upper/lower",
+      "goals": [
+        "hypertrophy"
+      ],
+      "minDays": 3,
+      "maxDays": 4,
+      "templateId": null
+    },
+    {
+      "id": "hypertrophy_ppl",
+      "name": "Hypertrophy push/pull/legs",
+      "goals": [
+        "hypertrophy"
+      ],
+      "minDays": 5,
+      "maxDays": 6,
+      "templateId": null
+    },
+    {
+      "id": "body_composition_full_body",
+      "name": "Body composition full body",
+      "goals": [
+        "body_composition"
+      ],
+      "minDays": 2,
+      "maxDays": 2,
+      "templateId": null
+    },
+    {
+      "id": "body_composition_split",
+      "name": "Body composition split",
+      "goals": [
+        "body_composition"
+      ],
+      "minDays": 3,
+      "maxDays": 5,
+      "templateId": null
+    },
+    {
+      "id": "body_composition_upper_lower",
+      "name": "Body composition upper/lower",
+      "goals": [
+        "body_composition"
+      ],
+      "minDays": 6,
+      "maxDays": 6,
+      "templateId": null
+    },
+    {
+      "id": "5_3_1",
+      "name": "5/3/1",
+      "goals": [
+        "strength"
+      ],
+      "minDays": 4,
+      "maxDays": 4,
+      "templateId": "5_3_1"
+    },
+    {
+      "id": "gzclp",
+      "name": "GZCLP",
+      "goals": [
+        "strength"
+      ],
+      "minDays": 4,
+      "maxDays": 4,
+      "templateId": "gzclp"
+    },
+    {
+      "id": "block_periodization",
+      "name": "Block Periodization",
+      "goals": [
+        "strength"
+      ],
+      "minDays": 4,
+      "maxDays": 4,
+      "templateId": "block_periodization"
+    }
+  ]
+}

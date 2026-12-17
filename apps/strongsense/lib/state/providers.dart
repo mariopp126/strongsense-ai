@@ -4,6 +4,7 @@ import 'package:strongsense_core/strongsense_core.dart';
 import '../data/local/app_database.dart';
 import '../data/remote/coach_api_client.dart';
 import '../data/repositories/coach_plan_repository.dart';
+import '../data/repositories/onboarding_repository.dart';
 import '../data/repositories/program_repository.dart';
 import '../data/repositories/session_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -54,6 +55,10 @@ final sessionRepositoryProvider = Provider<SessionRepository>(
 
 final coachPlanRepositoryProvider = Provider<CoachPlanRepository>(
   (ref) => CoachPlanRepository(ref.watch(appDatabaseProvider)),
+);
+
+final onboardingRepositoryProvider = Provider<OnboardingRepository>(
+  (ref) => OnboardingRepository(ref.watch(appDatabaseProvider)),
 );
 
 final coachApiClientProvider = Provider<CoachApiClient>((ref) {

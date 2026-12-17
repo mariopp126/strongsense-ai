@@ -115,6 +115,14 @@ String dayFocusLabel(String focus, String localeCode) {
       return es ? 'Tren superior' : 'Upper body';
     case 'full':
       return es ? 'Cuerpo completo' : 'Full body';
+    case 'push':
+      return es ? 'Empuje' : 'Push';
+    case 'pull':
+      return es ? 'Tirón' : 'Pull';
+    case 'legs':
+      return es ? 'Piernas' : 'Legs';
+    case 'conditioning':
+      return es ? 'Acondicionamiento' : 'Conditioning';
     default:
       return focus;
   }

@@ -77,6 +77,54 @@ Error body:
 | 503 | `llm_not_configured` | No provider configured and `forceRules` is false. |
 | 503 | `llm_unavailable` | Every configured provider failed. |
 
+### `POST /v1/coach/program`
+
+Optional Smart Start program refinement. The app always generates a deterministic
+program first; this endpoint is only called when the coach is enabled, and any failure
+keeps the deterministic program.
+
+Request body: [`program-request.example.json`](program-request.example.json)
+(`contractVersion: 1` for this endpoint).
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `contractVersion` | integer | yes | Must be `1`. |
+| `locale` | string | no | BCP-47; defaults to `en`. |
+| `profile` | object | yes | Goal, direction, experience, days 2–6, minutes 30/45/60/90, equipment, optional target/rate, lift maxes, priority muscles, equipment preference, weakest lift, pain areas, optional meet date. |
+| `catalogVersion` | integer | yes | Must match `docs/contract/program-catalog.json` (currently `1`). |
+| `constraints` | object | no | `minDays`, `maxDays`, `maxExercisesPerDay` (≤ 8), `maxSetsPerExercise` (≤ 20), `maxLoadKg` (≤ 1000). |
+
+Success `200`: [`program-response.example.json`](program-response.example.json)
+
+| Field | Type | Notes |
+|---|---|---|
+| `contractVersion` | integer | `1`. |
+| `source` | enum | Always `llm`. |
+| `program` | object | `name`, optional `notes`, `days[]` (2–6). Each day has `id`, `title`, `focus`, 1–8 `exercises[]` with catalog `id`, `name`, `role` and 0–20 `setTargets[]` (`reps` 1–100, optional `repsMax`, `loadKg` 0–1000, RPE 0–10). |
+| `meta` | object | `provider`, `model`, `latencyMs`, `clamped`, `droppedExercises`. |
+
+Validation rules:
+
+- Every exercise id must exist in the shared catalog and support the profile's
+  equipment. Unknown ids are **rejected**, never renamed.
+- The day count must equal `profile.daysPerWeek`.
+- At least one `main` lift is expected per strength day (prompt rule; the app accepts a
+  structurally valid proposal and the generator remains the fallback).
+- Loads above the supplied squat/bench/deadlift max are clamped down and reported as
+  `meta.clamped: true`.
+- Proposals are not cached.
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `invalid_request` | Malformed or out-of-range request/profile. |
+| 401 | `unauthorized` | Bearer token missing or wrong. |
+| 409 | `contract_version_unsupported` | `contractVersion` is not `1`. |
+| 409 | `catalog_version_unsupported` | `catalogVersion` does not match the server catalog. |
+| 413 | `payload_too_large` | Body over 256 KB. |
+| 429 | `rate_limited` | Per-client request budget exceeded. |
+| 503 | `llm_not_configured` | No provider configured. |
+| 503 | `llm_unavailable` | Provider failure, malformed JSON, invalid proposal or timeout. |
+
 ## 3. `CoachContext`
 
 See [`coach-request.example.json`](coach-request.example.json).
@@ -157,3 +205,12 @@ Configured through `server/coach_api/.env` (see `.env.example`):
    `AI coach · <model>` (from `/health` or `meta.model`).
 4. On any error/timeout, keep the baseline plan and show a non-blocking
    "AI unavailable — using offline coach" notice. Never block training on the network.
+
+Program refinement:
+
+1. The wizard always generates the deterministic program first and shows it.
+2. If coaching is enabled, "Improve with AI" sends `POST /v1/coach/program` with a 20 s
+   timeout and the optional bearer token.
+3. The client validates the proposal (catalog ids, equipment, day count, ranges),
+   clamps it again and only then offers it for replace/keep.
+4. Any failure keeps the deterministic program with a non-blocking notice.

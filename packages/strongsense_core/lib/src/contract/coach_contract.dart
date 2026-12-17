@@ -8,6 +8,7 @@ abstract final class CoachContract {
   static const int version = 1;
   static const int maxBodyBytes = 256 * 1024;
   static const String planPath = '/v1/coach/plan';
+  static const String programPath = '/v1/coach/program';
   static const String healthPath = '/health';
 }
 

@@ -70,6 +70,34 @@ def unsafe_example() -> dict[str, Any]:
     return load_contract_json("unsafe-ai-output.example.json")
 
 
+@pytest.fixture(scope="session")
+def program_request_example() -> dict[str, Any]:
+    return load_contract_json("program-request.example.json")
+
+
+@pytest.fixture(scope="session")
+def program_response_example() -> dict[str, Any]:
+    return load_contract_json("program-response.example.json")
+
+
+@pytest.fixture
+def program_payload(program_request_example: dict[str, Any]) -> dict[str, Any]:
+    """A mutable copy of the program request example."""
+    return json.loads(json.dumps(program_request_example))
+
+
+def program_proposal_from_example(
+    program_response_example: dict[str, Any],
+) -> dict[str, Any]:
+    """The response example's program proposal as raw LLM output."""
+    return json.loads(json.dumps(program_response_example["program"]))
+
+
+@pytest.fixture
+def program_url() -> str:
+    return "/v1/coach/program"
+
+
 @pytest.fixture
 def plan_payload(request_example: dict[str, Any]) -> dict[str, Any]:
     """A mutable copy of the contract request example."""

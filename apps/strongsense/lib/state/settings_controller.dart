@@ -17,6 +17,11 @@ class SettingsController extends StateNotifier<AppSettings> {
     await _repository.save(next);
   }
 
+  /// Replaces the in-memory settings after an atomic save elsewhere.
+  void replace(AppSettings next) {
+    state = next;
+  }
+
   Future<void> completeOnboarding({
     required String name,
     required Unit unit,

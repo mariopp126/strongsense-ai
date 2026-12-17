@@ -27,6 +27,12 @@ from app.schemas import (
     CoachResponse,
     Meta,
     PlanSource,
+    ProgramMeta,
+    ProgramRequest,
+    ProgramResponse,
+    ProgramSource,
+    ProgramValidationError,
+    clamp_and_validate_program,
 )
 
 LLM_NOT_CONFIGURED_MESSAGE = "The AI coach is not configured on this server."
@@ -169,6 +175,96 @@ async def generate_plan(
     )
 
 
+async def generate_program(
+    request: ProgramRequest,
+    settings: Settings,
+    diagnostics: dict[str, Any] | None = None,
+) -> ProgramResponse:
+    """Produce a validated program proposal for one Smart Start profile.
+
+    There is deliberately no server-side deterministic fallback here: the app
+    owns the deterministic generator and falls back silently on every failure.
+    """
+    if not settings.llm_configured:
+        raise CoachError(
+            status_code=503,
+            code="llm_not_configured",
+            message=LLM_NOT_CONFIGURED_MESSAGE,
+        )
+
+    started = time.perf_counter()
+    try:
+        result = await LlmClient(settings).generate_program(request)
+    except LlmNotConfiguredError as exc:  # defensive: settings said configured
+        raise CoachError(
+            status_code=503,
+            code="llm_not_configured",
+            message=LLM_NOT_CONFIGURED_MESSAGE,
+        ) from exc
+    except LlmUnavailableError as exc:
+        provider = exc.last_provider or "unknown"
+        model = exc.last_model or "unknown"
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        _set_diagnostics(
+            diagnostics,
+            provider=provider,
+            model=model,
+            source=ProgramSource.LLM,
+            llmError=_error_reason(exc),
+            llmErrorCategory=exc.last_category.value,
+        )
+        raise CoachError(
+            status_code=503,
+            code="llm_unavailable",
+            message=_failure_message(exc),
+        ) from exc
+
+    try:
+        program, clamped = clamp_and_validate_program(
+            result.program, request.profile
+        )
+    except ProgramValidationError as exc:
+        _set_diagnostics(
+            diagnostics,
+            provider=result.provider,
+            model=result.model,
+            source=ProgramSource.LLM,
+            llmError=str(exc),
+            llmErrorCategory="invalid_program",
+        )
+        raise CoachError(
+            status_code=503,
+            code="llm_unavailable",
+            message="The AI coach returned an invalid program.",
+        ) from exc
+
+    latency_ms = result.latency_ms
+    if latency_ms <= 0:
+        latency_ms = int((time.perf_counter() - started) * 1000)
+    _set_diagnostics(
+        diagnostics,
+        provider=result.provider,
+        model=result.model,
+        promptTokens=result.usage.prompt_tokens,
+        completionTokens=result.usage.completion_tokens,
+        totalTokens=result.usage.total_tokens,
+        source=ProgramSource.LLM,
+        clamped=clamped,
+    )
+    return ProgramResponse(
+        contractVersion=CONTRACT_VERSION,
+        source=ProgramSource.LLM,
+        program=program,
+        meta=ProgramMeta(
+            provider=result.provider,
+            model=result.model,
+            latencyMs=latency_ms,
+            clamped=clamped,
+            droppedExercises=0,
+        ),
+    )
+
+
 def _with_source(plan: CoachPlan, source: PlanSource) -> CoachPlan:
     """Return a copy of ``plan`` with the requested source and server disclaimer.
 
@@ -200,4 +296,10 @@ def _failure_message(error: LlmUnavailableError) -> str:
     return LLM_FAILURE_MESSAGES.get(error.last_category, LLM_UNAVAILABLE_MESSAGE)
 
 
-__all__ = ["CoachError", "LLM_NOT_CONFIGURED_MESSAGE", "LLM_UNAVAILABLE_MESSAGE", "generate_plan"]
+__all__ = [
+    "CoachError",
+    "LLM_NOT_CONFIGURED_MESSAGE",
+    "LLM_UNAVAILABLE_MESSAGE",
+    "generate_plan",
+    "generate_program",
+]

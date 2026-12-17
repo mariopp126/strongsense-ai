@@ -1,0 +1,250 @@
+{
+  "contractVersion": 1,
+  "source": "llm",
+  "program": {
+    "name": "Smart Start Strength 4-Day",
+    "days": [
+      {
+        "id": "day-1",
+        "title": "Squat & Lower Body",
+        "focus": "lower",
+        "exercises": [
+          {
+            "id": "ex-squat",
+            "name": "Squat",
+            "role": "main",
+            "setTargets": [
+              { "reps": 5, "repsMax": null, "loadKg": 100.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 100.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 100.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 100.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-rdl",
+            "name": "Romanian Deadlift",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 10, "repsMax": 12, "loadKg": 60.0, "rpeCap": 8.0 },
+              { "reps": 10, "repsMax": 12, "loadKg": 60.0, "rpeCap": 8.0 },
+              { "reps": 10, "repsMax": 12, "loadKg": 60.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-leg-press",
+            "name": "Leg Press",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 12, "repsMax": 15, "loadKg": 90.0, "rpeCap": 8.0 },
+              { "reps": 12, "repsMax": 15, "loadKg": 90.0, "rpeCap": 8.0 },
+              { "reps": 12, "repsMax": 15, "loadKg": 90.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-hamstring-curl",
+            "name": "Hamstring Curls",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 12, "repsMax": 15, "loadKg": 30.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 30.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 30.0, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-calf-raise",
+            "name": "Calf Raises",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 15, "repsMax": 20, "loadKg": 40.0, "rpeCap": null },
+              { "reps": 15, "repsMax": 20, "loadKg": 40.0, "rpeCap": null },
+              { "reps": 15, "repsMax": 20, "loadKg": 40.0, "rpeCap": null },
+              { "reps": 15, "repsMax": 20, "loadKg": 40.0, "rpeCap": null }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "day-2",
+        "title": "Bench & Upper Body",
+        "focus": "upper",
+        "exercises": [
+          {
+            "id": "ex-bench",
+            "name": "Bench Press",
+            "role": "main",
+            "setTargets": [
+              { "reps": 5, "repsMax": null, "loadKg": 75.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 75.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 75.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 75.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-spoto",
+            "name": "Spoto Press",
+            "role": "variation",
+            "setTargets": [
+              { "reps": 6, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 },
+              { "reps": 6, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 },
+              { "reps": 6, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-barbell-row",
+            "name": "Barbell Row",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 10, "repsMax": 12, "loadKg": 50.0, "rpeCap": null },
+              { "reps": 10, "repsMax": 12, "loadKg": 50.0, "rpeCap": null },
+              { "reps": 10, "repsMax": 12, "loadKg": 50.0, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-lat-pulldown",
+            "name": "Lat Pulldowns",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 12, "repsMax": 15, "loadKg": 40.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 40.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 40.0, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-triceps-pushdown",
+            "name": "Triceps Rope Pushdowns",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 12, "repsMax": 15, "loadKg": 20.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 20.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 20.0, "rpeCap": null }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "day-3",
+        "title": "Deadlift & Shoulders",
+        "focus": "full",
+        "exercises": [
+          {
+            "id": "ex-deadlift",
+            "name": "Conventional Deadlift",
+            "role": "main",
+            "setTargets": [
+              { "reps": 5, "repsMax": null, "loadKg": 135.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 135.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 135.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 135.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-front-squat",
+            "name": "Front Squat",
+            "role": "variation",
+            "setTargets": [
+              { "reps": 8, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 },
+              { "reps": 8, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 },
+              { "reps": 8, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-rdl",
+            "name": "Romanian Deadlift",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 10, "repsMax": 12, "loadKg": 60.0, "rpeCap": null },
+              { "reps": 10, "repsMax": 12, "loadKg": 60.0, "rpeCap": null },
+              { "reps": 10, "repsMax": 12, "loadKg": 60.0, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-back-extension",
+            "name": "Back Extension",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 12, "repsMax": 15, "loadKg": null, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": null, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": null, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-ab-wheel",
+            "name": "Ab Wheel",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 10, "repsMax": 12, "loadKg": null, "rpeCap": null },
+              { "reps": 10, "repsMax": 12, "loadKg": null, "rpeCap": null },
+              { "reps": 10, "repsMax": 12, "loadKg": null, "rpeCap": null }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "day-4",
+        "title": "Overhead Press",
+        "focus": "upper",
+        "exercises": [
+          {
+            "id": "ex-ohp",
+            "name": "Overhead Press",
+            "role": "main",
+            "setTargets": [
+              { "reps": 5, "repsMax": null, "loadKg": 30.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 30.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 30.0, "rpeCap": 8.0 },
+              { "reps": 5, "repsMax": null, "loadKg": 30.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-close-grip-bench",
+            "name": "Close-Grip Bench Press",
+            "role": "variation",
+            "setTargets": [
+              { "reps": 8, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 },
+              { "reps": 8, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 },
+              { "reps": 8, "repsMax": null, "loadKg": 50.0, "rpeCap": 8.0 }
+            ]
+          },
+          {
+            "id": "ex-pull-up",
+            "name": "Pull-Ups",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 8, "repsMax": 10, "loadKg": null, "rpeCap": null },
+              { "reps": 8, "repsMax": 10, "loadKg": null, "rpeCap": null },
+              { "reps": 8, "repsMax": 10, "loadKg": null, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-cable-lateral-raise",
+            "name": "Cable Lateral Raises",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 15, "repsMax": 20, "loadKg": 7.5, "rpeCap": null },
+              { "reps": 15, "repsMax": 20, "loadKg": 7.5, "rpeCap": null },
+              { "reps": 15, "repsMax": 20, "loadKg": 7.5, "rpeCap": null }
+            ]
+          },
+          {
+            "id": "ex-db-curl",
+            "name": "Dumbbell Bicep Curls",
+            "role": "accessory",
+            "setTargets": [
+              { "reps": 12, "repsMax": 15, "loadKg": 10.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 10.0, "rpeCap": null },
+              { "reps": 12, "repsMax": 15, "loadKg": 10.0, "rpeCap": null }
+            ]
+          }
+        ]
+      }
+    ],
+    "notes": "Built from your Smart Start answers."
+  },
+  "meta": {
+    "provider": "openai_compatible",
+    "model": "test-model",
+    "latencyMs": 123,
+    "clamped": false,
+    "droppedExercises": 0
+  }
+}

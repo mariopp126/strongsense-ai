@@ -4,6 +4,7 @@ Endpoints:
 
 * ``GET /health`` — service status, configured providers (never keys).
 * ``POST /v1/coach/plan`` — validated, clamped LLM coach plan.
+* ``POST /v1/coach/program`` — validated LLM program proposal.
 
 The app is stateless **by default**: nothing is persisted. When `DATABASE_URL` is set,
 an optional PostgreSQL plan cache may store coaching responses. Cross cutting concerns
@@ -30,7 +31,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from app.auth import extract_bearer_token, require_auth
 from app.cache import build_cache, cache_key_for
-from app.coach import CoachError, generate_plan
+from app.coach import CoachError, generate_plan, generate_program
 from app.config import Settings, get_settings
 from app.logging import (
     REQUEST_ID_HEADER,
@@ -40,6 +41,7 @@ from app.logging import (
     log_startup,
     resolve_request_id,
 )
+from app.program_catalog import CATALOG_VERSION
 from app.ratelimit import RateLimiter
 from app.schemas import (
     CONTRACT_VERSION,
@@ -48,12 +50,15 @@ from app.schemas import (
     CoachResponse,
     Health,
     PlanSource,
+    ProgramRequest,
+    ProgramResponse,
     ProviderInfo,
     validation_issues,
 )
 
 MAX_BODY_BYTES = 256 * 1024
 PLAN_PATH = "/v1/coach/plan"
+PROGRAM_PATH = "/v1/coach/program"
 PAYLOAD_TOO_LARGE_MESSAGE = "Request body exceeds the 256 KB limit."
 RATE_LIMITED_MESSAGE = "Too many requests. Retry shortly."
 
@@ -164,15 +169,20 @@ class BodySizeLimitMiddleware:
 
 
 class RateLimitMiddleware:
-    """Apply the per-client token bucket to the plan endpoint only."""
+    """Apply the per-client token bucket to the LLM endpoints only."""
 
-    def __init__(self, app: Any, limiter: RateLimiter, path: str = PLAN_PATH) -> None:
+    def __init__(
+        self,
+        app: Any,
+        limiter: RateLimiter,
+        paths: tuple[str, ...] = (PLAN_PATH,),
+    ) -> None:
         self.app = app
         self.limiter = limiter
-        self.path = path
+        self.paths = paths
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
-        if scope["type"] != "http" or scope.get("path") != self.path:
+        if scope["type"] != "http" or scope.get("path") not in self.paths:
             await self.app(scope, receive, send)
             return
         key = _client_rate_limit_key(scope)
@@ -365,6 +375,50 @@ async def coach_plan(payload: CoachRequest, request: Request) -> CoachResponse:
     return response
 
 
+@router.post(
+    "/v1/coach/program",
+    response_model=ProgramResponse,
+    tags=["coach"],
+    summary="Generate a validated program proposal",
+    dependencies=[Depends(require_auth)],
+)
+async def coach_program(
+    payload: ProgramRequest,
+    request: Request,
+) -> ProgramResponse:
+    """Validate the request, ask the LLM for a program and validate the result.
+
+    Program proposals are not cached: they are optional refinements of the
+    app's deterministic generator.
+    """
+    settings: Settings = request.app.state.settings
+    if payload.contractVersion != CONTRACT_VERSION:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "contract_version_unsupported",
+                "message": f"Only contractVersion {CONTRACT_VERSION} is supported.",
+            },
+        )
+    if payload.catalogVersion != CATALOG_VERSION:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "catalog_version_unsupported",
+                "message": f"Only catalogVersion {CATALOG_VERSION} is supported.",
+            },
+        )
+    diagnostics: dict[str, Any] = {}
+    request.state.llm_event = diagnostics
+    try:
+        return await generate_program(payload, settings, diagnostics)
+    except CoachError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": exc.message},
+        ) from exc
+
+
 # ---------------------------------------------------------------------------
 # App factory
 # ---------------------------------------------------------------------------
@@ -403,7 +457,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Middlewares are added inside-out: the last one added is the outermost.
     app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_BODY_BYTES)
-    app.add_middleware(RateLimitMiddleware, limiter=app.state.limiter, path=PLAN_PATH)
+    app.add_middleware(
+        RateLimitMiddleware,
+        limiter=app.state.limiter,
+        paths=(PLAN_PATH, PROGRAM_PATH),
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origin_list,

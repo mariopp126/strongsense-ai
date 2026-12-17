@@ -26,6 +26,10 @@ from these definitions.
 
 ## 1. Smart Start — goal-based onboarding and program generation
 
+> **Status (v0.2):** shipped. The deterministic generator, goal-aware catalog,
+> multi-step wizard, optional `/v1/coach/program` refinement and retake/regenerate
+> preview are implemented behind tests. See issues #25–#29.
+
 ### Problem
 
 Onboarding only collects a name, unit and optional body weight, then drops every
@@ -182,11 +186,33 @@ hiding data from advanced users.
 - The program editor's existing EN/ES strings are migrated into the same map.
 - No change to the underlying engines or contract.
 
+## Deployment track — home server + local AI trial (v0.2.1)
+
+Status: **in progress** — specs/model profile captured (#43 complete); implementation
+#44–#48 pending · Milestone: **v0.2.1 Home Server + Local AI** · Epic: **#42**
+· Plan: [`home-server-deployment.md`](home-server-deployment.md)
+
+Before starting the future product phases, deploy the optional Coach API and a basic
+local Ollama model to the owner's Ubuntu home server and make it reachable from the
+owner's phone over Tailscale HTTPS. The trial must prove both AI paths
+(`/v1/coach/plan` and `/v1/coach/program`) with the local model while keeping the
+offline deterministic behavior unchanged.
+
+Ordered issues:
+
+1. #43 — Collect home-server specs and choose the local AI model profile.
+2. #44 — Docker Compose stack for Coach API + Ollama on Ubuntu.
+3. #45 — Wire Ollama and smoke-test plan + program endpoints.
+4. #46 — Expose the Coach API to the owner's phone over Tailscale HTTPS.
+5. #47 — Phone-ready coach connection and Android network permission.
+6. #48 — Home-server operations, security and recovery runbook.
+
 ## Priority roadmap
 
 | Phase | Milestone | Issues | Why this order |
 |---|---|---|---|
 | Now | v0.2 Smart Start | profile model → generator + goal templates → wizard → AI refinement → regenerate safety | Personalization is the biggest product gap and it unblocks the experience field used by Clarity. Deterministic generation ships first so offline behavior is preserved. |
+| Now (next) | v0.2.1 Home server + local AI | #43 specs/model profile → #44 Compose stack → #45 local AI wiring → #46 phone access → #47 phone-ready app → #48 runbook | Deployment must be ready before v0.3 so the app can trial a local AI model from the owner's phone. Local AI is optional enrichment; the app stays offline-first. |
 | Next | v0.3 Accountability | weight log → motivation engine → skip-aware nudges → progress photos → backup v2 | Retention work reuses the existing notifications and local history; backup v2 must land with the first new persisted data. |
 | Later | v0.4 Clarity | terminology layer → UX simplification → beginner guidance | Needs the experience level from v0.2 and benefits from the new progress screens. |
 
@@ -197,14 +223,16 @@ hiding data from advanced users.
 3. Multi-step onboarding wizard against the generator.
 4. Optional AI program generation endpoint + client.
 5. Regenerate/retake flow with manual-edit safety.
-6. Body log + repository + chart.
-7. Motivation engine + check-in/Home surfaces.
-8. Skip-aware tone settings + notification scheduling.
-9. Progress photos + compare view.
-10. Backup schema v2 (with 6 and 9).
-11. Terminology layer + settings.
-12. UX simplification pass.
-13. Beginner guidance.
+6. Home-server deployment + local AI trial (#43–#48, plan in
+   [`home-server-deployment.md`](home-server-deployment.md)).
+7. Body log + repository + chart.
+8. Motivation engine + check-in/Home surfaces.
+9. Skip-aware tone settings + notification scheduling.
+10. Progress photos + compare view.
+11. Backup schema v2 (with 7 and 10).
+12. Terminology layer + settings.
+13. UX simplification pass.
+14. Beginner guidance.
 
 ### Parallel and blocked work
 
@@ -212,7 +240,8 @@ hiding data from advanced users.
   and v0.3 diary entities.
 - Wearables (#15) can feed the motivation engine later; no dependency now.
 - AI program refinement is blocked by a working LLM provider in deployments, but
-  the deterministic path is always available.
+  the deterministic path is always available. The v0.2.1 local-AI trial (#42–#48)
+  validates this path with a local Ollama model before v0.3 starts.
 
 ## Cross-cutting acceptance gates
 
@@ -236,3 +265,4 @@ hiding data from advanced users.
 | Terminology sprawl | Single source map with a completeness test; lint/review rule against hardcoded terms. |
 | Migration breaks existing users | Additive settings fields with defaults, callback-compatible JSON parsing, v1 backup import tests. |
 | Goal mismatch after life changes | "Retake onboarding" and regenerate with replace/keep preview. |
+| Home-server deployment exposes the Coach API or secrets | Tailscale tailnet-only access, no public ports/Funnel, API bound to `127.0.0.1`, mandatory bearer token and a documented firewall/runbook (#42–#48). |

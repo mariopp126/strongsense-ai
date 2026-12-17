@@ -56,6 +56,7 @@ class CoachApiClient {
   final http.Client _client;
 
   static const Duration planTimeout = Duration(seconds: 25);
+  static const Duration programTimeout = Duration(seconds: 20);
   static const Duration healthTimeout = Duration(seconds: 6);
 
   Map<String, String> baseHeaders() => <String, String>{
@@ -134,6 +135,52 @@ class CoachApiClient {
 
     try {
       return CoachResponse.fromJson(_decodeObject(response.body));
+    } on FormatException catch (error) {
+      throw CoachApiException(
+        code: 'invalid_response',
+        message: error.message,
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
+  /// Requests an optional AI program proposal (20 second timeout, one attempt).
+  Future<CoachProgramResponse> generateProgram(
+    CoachProgramRequest request,
+  ) async {
+    final uri = Uri.parse('$baseUrl${CoachContract.programPath}');
+    final body = jsonEncode(request.toJson());
+    final headers = <String, String>{
+      'content-type': 'application/json; charset=utf-8',
+      ...baseHeaders(),
+    };
+
+    final http.Response response;
+    try {
+      response = await _client
+          .post(uri, headers: headers, body: body)
+          .timeout(programTimeout);
+    } on TimeoutException {
+      throw const CoachApiException(
+        code: 'timeout',
+        message: 'The AI coach took too long to build a program.',
+      );
+    } catch (_) {
+      throw const CoachApiException(
+        code: 'network_error',
+        message: 'Could not reach the coach server.',
+      );
+    }
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw _authError(response.statusCode);
+    }
+    if (response.statusCode != 200) {
+      throw _errorFromResponse(response);
+    }
+
+    try {
+      return CoachProgramResponse.fromJson(_decodeObject(response.body));
     } on FormatException catch (error) {
       throw CoachApiException(
         code: 'invalid_response',
