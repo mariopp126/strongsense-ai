@@ -16,4 +16,9 @@ class ProgramController extends StateNotifier<TrainingProgram> {
     state = program;
     await _repository.save(program);
   }
+
+  /// Replaces the in-memory program after an atomic save elsewhere.
+  void replace(TrainingProgram program) {
+    state = program;
+  }
 }

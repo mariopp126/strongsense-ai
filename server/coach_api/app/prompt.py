@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.program_catalog import CATALOG_VERSION, available_for, by_id
 from app.schemas import (
     LOAD_DELTA_MAX_DELOAD,
     LOAD_DELTA_MAX_NORMAL,
@@ -29,6 +30,7 @@ from app.schemas import (
     SETS_DELTA_MAX,
     SETS_DELTA_MIN,
     CoachRequest,
+    ProgramRequest,
 )
 
 PROMPT_VERSION = 1
@@ -130,4 +132,115 @@ def build_user_prompt(request: CoachRequest) -> str:
         + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         + "\n\nTASK:\n"
         + task
+    )
+
+
+# ---------------------------------------------------------------------------
+# Program proposal prompt (POST /v1/coach/program)
+# ---------------------------------------------------------------------------
+
+PROGRAM_PROMPT_VERSION = 1
+
+
+def build_program_system_prompt(request: ProgramRequest) -> str:
+    """Return the program-generation rules, including the allowed catalog."""
+    allowed = sorted(available_for(request.profile.equipment.value))
+    catalog_lines: list[str] = []
+    for exercise_id in allowed:
+        definition = by_id(exercise_id)
+        if definition is None:  # pragma: no cover - catalog ids are consistent
+            continue
+        catalog_lines.append(exercise_id)
+    return f"""You are an expert strength coach designing a first training program.
+Build a structured program from the athlete's onboarding answers. The app owns the
+training rules and will validate every id and load; your job is to propose a safe,
+practical program that fits the athlete.
+
+Hard rules:
+1. Reply with ONE JSON object and nothing else. No markdown fences, no prose before or
+   after, no comments. Any other output is a protocol violation.
+2. Write every user-facing string (program name, day titles, exercise names, notes) in
+   the athlete's locale (BCP-47 language tag provided in the user message).
+3. Use ONLY exercise ids from the ALLOWED EXERCISES list below. Unknown ids are rejected;
+   never invent exercises and never rename a catalog id.
+4. Produce exactly {request.profile.daysPerWeek} training days. Each day has 1 to
+   {request.constraints.maxExercisesPerDay} exercises and each exercise has 0 to
+   {request.constraints.maxSetsPerExercise} setTargets.
+5. Every set target must have reps 1-100, optional repsMax >= reps, optional loadKg
+   0-{request.constraints.maxLoadKg:.0f}, optional rpeCap 0-10. Use stable, unique day
+   ids and unique exercise ids within a day.
+6. Respect the athlete's one-rep maxes: never prescribe a load above a supplied max for
+   squat, bench press or deadlift. Without maxes, use conservative starting loads.
+7. Honour the goal, experience, equipment, days per week, session length, priority
+   muscles, equipment preference, weakest lift and pain areas. Strength programs must
+   include a main lift on every day. Hypertrophy programs favour moderate loads and
+   higher reps. Body-composition programs favour higher-rep accessories and conservative
+   loads.
+8. Never diagnose, treat or claim to be a medical professional. If the athlete reports
+   pain, avoid loading the affected pattern aggressively and keep any medical statement
+   general (no diagnosis, no treatment plan).
+
+ALLOWED EXERCISES (use these exact catalog ids only):
+{chr(10).join(f"- {line}" for line in catalog_lines)}
+
+The response JSON object has exactly these keys:
+{{
+  "name": string,
+  "days": [
+    {{
+      "id": string,
+      "title": string,
+      "focus": string,
+      "exercises": [
+        {{
+          "id": string,
+          "name": string,
+          "role": "main" | "variation" | "accessory",
+          "setTargets": [
+            {{
+              "reps": integer,
+              "repsMax": integer | null,
+              "loadKg": number | null,
+              "rpeCap": number | null
+            }}
+          ]
+        }}
+      ]
+    }}
+  ],
+  "notes": string | null
+}}
+Do not include "source", "contractVersion", "meta" or a "disclaimer".
+"""
+
+
+def build_program_messages(request: ProgramRequest) -> list[dict[str, str]]:
+    """Build the chat messages for the program-generation LLM call."""
+    return [
+        {
+            "role": "system",
+            "content": build_program_system_prompt(request)
+            + f"\nAthlete locale (BCP-47): {request.locale}\n",
+        },
+        {"role": "user", "content": build_program_user_prompt(request)},
+    ]
+
+
+def build_program_user_prompt(request: ProgramRequest) -> str:
+    """Build the program user message: profile + constraints + task."""
+    payload: dict[str, Any] = {
+        "task": "coach_program",
+        "contractVersion": request.contractVersion,
+        "catalogVersion": CATALOG_VERSION,
+        "locale": request.locale,
+        "profile": request.profile.model_dump(mode="json"),
+        "constraints": request.constraints.model_dump(mode="json"),
+    }
+    return (
+        "ONBOARDING PROFILE AND CONSTRAINTS (JSON):\n"
+        + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        + "\n\nTASK:\n"
+        + f"Design the first program for locale '{request.locale}'. Return exactly "
+        + f"{request.profile.daysPerWeek} days using only the allowed catalog ids. "
+        + "Respond with the JSON object only."
     )

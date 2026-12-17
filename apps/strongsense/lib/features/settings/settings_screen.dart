@@ -10,6 +10,8 @@ import '../../core/widgets/ss_card.dart';
 import '../../data/remote/coach_api_client.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../onboarding/onboarding_screen.dart';
+import '../onboarding/program_preview_dialog.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -432,6 +434,89 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _retakeOnboarding() async {
+    final l10n = AppLocalizations.of(context);
+    final result = await Navigator.of(context).push<ProgramApplyChoice>(
+      MaterialPageRoute<ProgramApplyChoice>(
+        builder: (routeContext) => const OnboardingScreen(editMode: true),
+      ),
+    );
+    if (!mounted || result == null) {
+      return;
+    }
+    _showMessage(
+      result == ProgramApplyChoice.replace
+          ? l10n.previewApplied
+          : l10n.previewKept,
+    );
+  }
+
+  Future<void> _regenerateProgram() async {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.read(settingsControllerProvider);
+    final profile = settings.onboardingProfile;
+    if (profile == null) {
+      _showMessage(l10n.settingsNoProfile);
+      return;
+    }
+    final current = ref.read(programControllerProvider);
+    final generated = ProgramGenerator.generateResult(
+      profile: profile,
+      current: current,
+      increments: settings.increments,
+      locale: settings.language,
+    );
+    final program = generated.program;
+    final choice = await showProgramPreviewDialog(
+      context,
+      program: program,
+      current: current,
+      profile: profile,
+    );
+    if (!mounted ||
+        choice == null ||
+        choice == ProgramApplyChoice.cancel ||
+        choice == ProgramApplyChoice.keep) {
+      return;
+    }
+
+    try {
+      final nextProfile = profile.copyWith(
+        generatedProgramId: program.id,
+        generatedProgramHash: ProgramFingerprint.of(program),
+      );
+      final nextSettings = settings.copyWith(onboardingProfile: nextProfile);
+      await ref
+          .read(onboardingRepositoryProvider)
+          .save(settings: nextSettings, program: program);
+      ref.read(settingsControllerProvider.notifier).replace(nextSettings);
+      ref.read(programControllerProvider.notifier).replace(program);
+      _showMessage(l10n.previewApplied);
+    } catch (error) {
+      _showMessage('${l10n.previewFailed}: $error');
+    }
+  }
+
+  String _formatWeight(double value) => value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
+
+  String _profileMaxes(OnboardingProfile profile) {
+    final l10n = AppLocalizations.of(context);
+    final parts = <String>[
+      if (profile.liftMaxKg.squatKg != null)
+        '${l10n.mainLiftLabel('squat')} '
+            '${_formatWeight(profile.liftMaxKg.squatKg!)} kg',
+      if (profile.liftMaxKg.benchKg != null)
+        '${l10n.mainLiftLabel('bench')} '
+            '${_formatWeight(profile.liftMaxKg.benchKg!)} kg',
+      if (profile.liftMaxKg.deadliftKg != null)
+        '${l10n.mainLiftLabel('deadlift')} '
+            '${_formatWeight(profile.liftMaxKg.deadliftKg!)} kg',
+    ];
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -828,7 +913,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       color: SsColors.emerald600,
                     ),
                     title: Text(l10n.programTitle),
-                    subtitle: Text(l10n.onboardingProgramBody),
+                    subtitle: Text(program.name),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => context.go('/program'),
                   ),
@@ -842,6 +927,125 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     subtitle: Text(_programTemplateLabel(program)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: _chooseProgramTemplate,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: SsSpacing.xl),
+          SsSectionHeader(
+            title: l10n.settingsTrainingProfile,
+            icon: Icons.person_pin_circle_outlined,
+          ),
+          SsCard(
+            padding: EdgeInsets.zero,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SsSpacing.lg,
+                      SsSpacing.md,
+                      SsSpacing.lg,
+                      SsSpacing.sm,
+                    ),
+                    child: settings.onboardingProfile == null
+                        ? Text(
+                            l10n.settingsNoProfile,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                l10n.settingsProfileSummary(
+                                  l10n.goalLabel(
+                                    settings.onboardingProfile!.goal.wire,
+                                  ),
+                                  l10n.experienceLabel(
+                                    settings.onboardingProfile!.experience.wire,
+                                  ),
+                                  settings.onboardingProfile!.daysPerWeek,
+                                  settings.onboardingProfile!.sessionMinutes,
+                                ),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: SsSpacing.xs),
+                              Text(
+                                l10n.settingsProfileEquipment(
+                                  l10n.equipmentLabel(
+                                    settings.onboardingProfile!.equipment.wire,
+                                  ),
+                                ),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (!settings
+                                  .onboardingProfile!
+                                  .liftMaxKg
+                                  .isEmpty) ...<Widget>[
+                                const SizedBox(height: SsSpacing.xs),
+                                Text(
+                                  l10n.settingsProfileMaxes(
+                                    _profileMaxes(settings.onboardingProfile!),
+                                  ),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                              if (settings
+                                  .onboardingProfile!
+                                  .priorityMuscles
+                                  .isNotEmpty) ...<Widget>[
+                                const SizedBox(height: SsSpacing.xs),
+                                Text(
+                                  l10n.settingsProfilePriorities(
+                                    settings.onboardingProfile!.priorityMuscles
+                                        .map(
+                                          (muscle) =>
+                                              l10n.muscleLabel(muscle.wire),
+                                        )
+                                        .join(', '),
+                                  ),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const ValueKey<String>('settings-retake-onboarding'),
+                    leading: const Icon(
+                      Icons.restart_alt_rounded,
+                      color: SsColors.emerald600,
+                    ),
+                    title: Text(l10n.settingsRetakeOnboarding),
+                    subtitle: Text(l10n.onboardingEditBody),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _retakeOnboarding,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const ValueKey<String>('settings-regenerate-program'),
+                    leading: const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: SsColors.emerald600,
+                    ),
+                    title: Text(l10n.settingsRegenerateProgram),
+                    subtitle: Text(l10n.previewBody),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _regenerateProgram,
                   ),
                 ],
               ),

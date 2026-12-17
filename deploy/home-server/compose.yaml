@@ -1,0 +1,84 @@
+# StrongSense home-server stack: Coach API + local Ollama.
+#
+# Intended host: Ubuntu Server with Docker + Portainer, 8 GB RAM, CPU-only
+# (Lenovo ThinkCentre M600 Tiny / Braswell). See README.md and
+# ../../docs/home-server-deployment.md for the full deployment plan.
+#
+# Usage from deploy/home-server:
+#   cp .env.example .env
+#   # generate COACH_API_TOKEN and adjust values in .env
+#   docker compose config
+#   docker compose up -d
+#   bash pull-model.sh
+#
+# The Coach API is published only on the host loopback interface. Ollama has no
+# host port and is reachable only on the internal Compose network.
+
+services:
+  coach-api:
+    build:
+      context: ../../server/coach_api
+      dockerfile: Dockerfile
+    image: strongsense-coach-api:home-server
+    env_file:
+      - .env
+    restart: unless-stopped
+    ports:
+      # Loopback only: Tailscale Serve (or a local reverse proxy) fronts this.
+      - "127.0.0.1:${COACH_HOST_PORT:-8080}:8080"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - coach-net
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json,sys,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4); sys.exit(0 if r.status == 200 and json.load(r).get('status') == 'ok' else 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ollama:
+    # Pinned stable tag. If Braswell cannot run this image (no AVX/AVX2), use the
+    # documented CPU-portable llama.cpp fallback in README.md and #45.
+    image: ollama/ollama:0.40.22
+    restart: unless-stopped
+    # CPU-only host (Intel HD Graphics 405): intentionally no GPU reservation.
+    environment:
+      # Listen inside the private network; no ports are published on the host.
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: 5m
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - coach-net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  coach-net:
+    driver: bridge
+
+volumes:
+  ollama_data:

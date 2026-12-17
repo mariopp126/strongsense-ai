@@ -39,6 +39,37 @@ Client behavior: the baseline plan is rendered immediately; the AI request runs 
 background. If it fails, the baseline stays and a non-blocking notice appears. The
 client clamps the AI plan again before applying it.
 
+## Program refinement (Smart Start)
+
+`POST /v1/coach/program` is additive and never replaces the deterministic generator.
+
+```mermaid
+flowchart TD
+  A[Onboarding profile] --> B[Deterministic ProgramGenerator]
+  B --> C[Preview day-by-day]
+  C --> D{Coach enabled?}
+  D -- no --> H[Apply deterministic program]
+  D -- yes --> E[POST /v1/coach/program]
+  E --> F{Valid catalog-only proposal?}
+  F -- no --> G[503 llm_unavailable]
+  G --> H
+  F -- yes --> I[Server clamps loads to profile maxes]
+  I --> J[Client validates ids/equipment and clamps again]
+  J -- invalid --> H
+  J -- valid --> K[Apply refined program]
+```
+
+- Request: `contractVersion`, `locale`, the onboarding `profile`, `catalogVersion` and
+  `constraints` (day/exercise/set/load limits).
+- Response: `name`, `days[]` with catalog ids, roles and set targets, plus `meta`.
+- The server accepts **only** ids from the shared catalog and rejects unknown ids and
+  equipment mismatches instead of renaming them. Loads above a supplied squat/bench/
+  deadlift max are clamped and reported in `meta.clamped`.
+- Proposals are **not cached**. A provider failure, invalid JSON, invalid proposal or
+  timeout returns `503`; the app silently keeps the deterministic program and shows a
+  non-blocking notice.
+- The app's pre-send timeout is 20 seconds and the bearer token is supported.
+
 ## What is sent
 
 Structured training data only — no names, emails, device ids, free-text notes or
@@ -53,7 +84,12 @@ location:
 - Personal records.
 - Increments and the contract constraints.
 
-Example payload: [`contract/coach-request.example.json`](contract/coach-request.example.json).
+Program refinement sends only the onboarding training profile (goal, experience, days,
+minutes, equipment, maxes, priorities, pain areas), the catalog version and the limits.
+No names or body-weight history are included.
+
+Example payloads: [`contract/coach-request.example.json`](contract/coach-request.example.json)
+and [`contract/program-request.example.json`](contract/program-request.example.json).
 
 ## Prompt
 
@@ -81,6 +117,20 @@ the task ("improve and explain, stay inside the bounds").
 - `tips[]` — title/body/category.
 - `flags[]`.
 - `disclaimer` — always replaced with the server constant.
+
+`ProgramProposal` (program contract version 1):
+
+- `name`, optional `notes`.
+- `days[]` — `id`, `title`, `focus`, `exercises[]`.
+- `exercises[]` — catalog `id`, `name`, `role`, `setTargets[]`.
+- `setTargets[]` — `reps` 1–100, optional `repsMax`, optional `loadKg` 0–1000 and
+  optional `rpeCap`.
+- 2–6 days (must equal the profile day count), 1–8 exercises per day, 0–20 sets per
+  exercise, unique day ids and unique exercise ids within a day.
+
+The catalog is defined once in Dart and mirrored by the server. The shared fixture
+[`contract/program-catalog.json`](contract/program-catalog.json) is checked by both test
+suites.
 
 ## Validation and clamping
 
@@ -121,6 +171,10 @@ provider message and uses the deterministic fallback until the quota resets.
 
 The client treats any non-200 response, timeout or invalid body as "AI unavailable"
 and keeps its local plan.
+
+For `POST /v1/coach/program` the ladder is shorter by design: there is no server-side
+baseline. After the provider ladder and one repair retry, any failure returns
+`503 llm_unavailable` and the app keeps its deterministic generated program.
 
 ## Providers
 
@@ -210,9 +264,12 @@ only knows the server URL.
 ## Testing
 
 - Python: `respx` mocks HTTP; tests cover 429/5xx/timeout, malformed JSON, schema
-  violations, the unsafe fixture, fallback, auth, rate limiting, oversize bodies.
-- Dart: `CoachService` tests use a fake client; the unsafe fixture is clamped twice.
-- Contract tests load the same example files in both languages.
+  violations, unknown catalog ids, equipment mismatches, out-of-range loads, load
+  clamping, the unsafe fixture, fallback, auth, rate limiting and oversize bodies.
+- Dart: `CoachService` tests use fake clients; the unsafe fixture is clamped twice and
+  AI program proposals are re-validated before they can replace the generated program.
+- Contract tests load the same example files and the shared catalog fixture in both
+  languages.
 
 ## Known limitations
 

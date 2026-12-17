@@ -68,10 +68,284 @@ class AppLocalizations {
       _es ? 'Peso corporal (opcional)' : 'Bodyweight (optional)';
   String get onboardingBodyweightHint => _es ? 'ej. 82.5' : 'e.g. 82.5';
   String get onboardingStart => _es ? 'Empezar' : 'Get started';
-  String get onboardingProgramTitle => _es ? 'Tu programa' : 'Your program';
-  String get onboardingProgramBody => _es
-      ? 'Powerbuilding de 3 días: sentadilla, banca y peso muerto con accesorios.'
-      : '3-day powerbuilding: squat, bench and deadlift with accessories.';
+
+  // Smart Start onboarding wizard
+  String onboardingStepOf(int step, int total) =>
+      _es ? 'Paso $step de $total' : 'Step $step of $total';
+  String get onboardingGoalTitle =>
+      _es ? '¿Cuál es tu objetivo principal?' : 'What is your main goal?';
+  String get onboardingGoalBody => _es
+      ? 'Tu respuesta decide la estructura de tu primer programa.'
+      : 'Your answer decides the structure of your first program.';
+  String get goalHypertrophy => _es ? 'Ganar músculo' : 'Build muscle';
+  String get goalHypertrophyBody => _es
+      ? 'Hipertrofia con más volumen y repeticiones.'
+      : 'Hypertrophy with more volume and reps.';
+  String get goalStrength => _es ? 'Ganar fuerza' : 'Build strength';
+  String get goalStrengthBody => _es
+      ? 'Enfocado en sentadilla, banca y peso muerto.'
+      : 'Focused on squat, bench and deadlift.';
+  String get goalBodyComposition =>
+      _es ? 'Cambiar composición corporal' : 'Change body composition';
+  String get goalBodyCompositionBody => _es
+      ? 'Perder grasa o ganar peso con un plan sostenible.'
+      : 'Lose fat or gain weight with a sustainable plan.';
+  String get onboardingExperienceTitle =>
+      _es ? '¿Cuánta experiencia tienes?' : 'How much experience do you have?';
+  String get onboardingExperienceBody => _es
+      ? 'Ajustamos el volumen y las cargas iniciales.'
+      : 'We adjust volume and starting loads.';
+  String get experienceBeginner => _es ? 'Principiante' : 'Beginner';
+  String get experienceBeginnerBody => _es
+      ? 'Menos de 6 meses entrenando con barra.'
+      : 'Less than 6 months of barbell training.';
+  String get experienceIntermediate => _es ? 'Intermedio' : 'Intermediate';
+  String get experienceIntermediateBody => _es
+      ? 'Entre 6 meses y 3 años con técnica estable.'
+      : '6 months to 3 years with stable technique.';
+  String get experienceAdvanced => _es ? 'Avanzado' : 'Advanced';
+  String get experienceAdvancedBody => _es
+      ? 'Más de 3 años y buenos levantamientos.'
+      : '3+ years and strong lifts.';
+  String get onboardingScheduleTitle =>
+      _es ? '¿Cómo quieres entrenar?' : 'How do you want to train?';
+  String get onboardingDaysPerWeek => _es ? 'Días por semana' : 'Days per week';
+  String get onboardingSessionLength =>
+      _es ? 'Duración de la sesión' : 'Session length';
+  String minutes(int value) => _es ? '$value min' : '$value min';
+  String get onboardingEquipment => _es ? 'Equipamiento' : 'Equipment';
+  String get equipmentFullGym => _es ? 'Gimnasio completo' : 'Full gym';
+  String get equipmentFullGymBody => _es
+      ? 'Barras, mancuernas, máquinas y poleas.'
+      : 'Barbells, dumbbells, machines and cables.';
+  String get equipmentHomeBasics => _es ? 'Casa básica' : 'Home basics';
+  String get equipmentHomeBasicsBody =>
+      _es ? 'Mancuernas y peso corporal.' : 'Dumbbells and bodyweight.';
+  String get equipmentBarbellOnly => _es ? 'Solo barra' : 'Barbell only';
+  String get equipmentBarbellOnlyBody =>
+      _es ? 'Barra, discos y un banco.' : 'Barbell, plates and a bench.';
+  String get onboardingPainAreas =>
+      _es ? 'Molestias o lesiones' : 'Pain or injury areas';
+  String get onboardingPainHint => _es
+      ? 'Selecciona las que apliquen. Ajustaremos el plan para protegerlas.'
+      : 'Select any that apply. We will adjust the plan to protect them.';
+  String get onboardingHypertrophyFollowUp =>
+      _es ? 'Prioriza tus músculos' : 'Prioritise your muscles';
+  String get onboardingHypertrophyFollowUpBody => _es
+      ? 'Elige hasta 4 grupos para darles más volumen.'
+      : 'Pick up to 4 groups to give them extra volume.';
+  String get onboardingPriorityLimit =>
+      _es ? 'Puedes elegir hasta 4 músculos.' : 'You can pick up to 4 muscles.';
+  String get onboardingEquipmentPreference =>
+      _es ? '¿Peso libre o máquinas?' : 'Free weights or machines?';
+  String get equipmentPreferenceFreeWeights =>
+      _es ? 'Peso libre' : 'Free weights';
+  String get equipmentPreferenceMachines => _es ? 'Máquinas' : 'Machines';
+  String get equipmentPreferenceNoPreference =>
+      _es ? 'Sin preferencia' : 'No preference';
+  String muscleLabel(String wire) {
+    const en = <String, String>{
+      'chest': 'Chest',
+      'back': 'Back',
+      'shoulders': 'Shoulders',
+      'arms': 'Arms',
+      'quads': 'Quads',
+      'hamstrings': 'Hamstrings',
+      'glutes': 'Glutes',
+      'calves': 'Calves',
+      'core': 'Core',
+    };
+    const es = <String, String>{
+      'chest': 'Pecho',
+      'back': 'Espalda',
+      'shoulders': 'Hombros',
+      'arms': 'Brazos',
+      'quads': 'Cuádriceps',
+      'hamstrings': 'Femorales',
+      'glutes': 'Glúteos',
+      'calves': 'Gemelos',
+      'core': 'Core',
+    };
+    return (_es ? es : en)[wire] ?? wire;
+  }
+
+  String get onboardingStrengthFollowUp =>
+      _es ? 'Tus levantamientos' : 'Your lifts';
+  String get onboardingStrengthFollowUpBody => _es
+      ? 'Opcional: si no conoces tus máximos, usaremos cargas conservadoras.'
+      : 'Optional: if you do not know your maxes, we will use conservative loads.';
+  String get onboardingSquatMax => _es ? 'Sentadilla (1RM)' : 'Squat (1RM)';
+  String get onboardingBenchMax => _es ? 'Banca (1RM)' : 'Bench (1RM)';
+  String get onboardingDeadliftMax =>
+      _es ? 'Peso muerto (1RM)' : 'Deadlift (1RM)';
+  String get onboardingWeakestLift =>
+      _es ? 'Levantamiento más débil' : 'Weakest lift';
+  String get onboardingMeetDate => _es ? 'Fecha de competición' : 'Meet date';
+  String get onboardingOptional => _es ? 'Opcional' : 'Optional';
+  String get onboardingPickDate => _es ? 'Elegir fecha' : 'Pick a date';
+  String get onboardingClearDate => _es ? 'Quitar fecha' : 'Clear date';
+  String get onboardingBodyCompositionFollowUp =>
+      _es ? 'Tu objetivo de peso' : 'Your weight goal';
+  String get onboardingDirection => _es ? '¿Perder o ganar?' : 'Lose or gain?';
+  String get directionLose => _es ? 'Perder' : 'Lose';
+  String get directionGain => _es ? 'Ganar' : 'Gain';
+  String get onboardingTargetWeight =>
+      _es ? 'Peso objetivo (kg, opcional)' : 'Target weight (kg, optional)';
+  String get onboardingRate => _es
+      ? 'Ritmo semanal (kg/semana, opcional)'
+      : 'Weekly rate (kg/week, optional)';
+  String get onboardingRateHint =>
+      _es ? 'Entre 0.1 y 1.5, sostenible' : 'Between 0.1 and 1.5, sustainable';
+  String get onboardingReviewTitle =>
+      _es ? 'Tu primer programa' : 'Your first program';
+  String get onboardingReviewBody => _es
+      ? 'Revisa los días y ejercicios. Puedes editarlo después.'
+      : 'Review the days and exercises. You can edit it afterwards.';
+  String onboardingDayCount(int days) => _es
+      ? '$days ${days == 1 ? 'día de entrenamiento' : 'días de entrenamiento'}'
+      : '$days training ${days == 1 ? 'day' : 'days'}';
+  String onboardingWeeklyFrequency(int days) => _es
+      ? '$days ${days == 1 ? 'sesión por semana' : 'sesiones por semana'}'
+      : '$days ${days == 1 ? 'session per week' : 'sessions per week'}';
+  String get onboardingFinish =>
+      _es ? 'Crear mi programa' : 'Create my program';
+  String get onboardingSaving =>
+      _es ? 'Creando tu programa…' : 'Building your program…';
+  String get onboardingImproveAi => _es ? 'Mejorar con IA' : 'Improve with AI';
+  String get onboardingImprovingAi =>
+      _es ? 'La IA está refinando el plan…' : 'AI is refining the plan…';
+  String get onboardingAiImproved => _es
+      ? 'La IA refinó tu programa. Revisa los cambios.'
+      : 'AI refined your program. Review the changes.';
+  String get onboardingAiUnavailable => _es
+      ? 'IA no disponible. Tu programa generado está listo.'
+      : 'AI unavailable. Your generated program is ready.';
+  String get onboardingErrorGoal =>
+      _es ? 'Elige un objetivo para continuar.' : 'Choose a goal to continue.';
+  String get onboardingErrorExperience =>
+      _es ? 'Elige tu nivel de experiencia.' : 'Choose your experience level.';
+  String get onboardingErrorDirection =>
+      _es ? 'Elige perder o ganar.' : 'Choose lose or gain.';
+  String get onboardingErrorMax => _es
+      ? 'Introduce un peso válido o déjalo vacío.'
+      : 'Enter a valid weight or leave it empty.';
+  String get onboardingErrorTargetWeight => _es
+      ? 'Introduce un peso objetivo válido.'
+      : 'Enter a valid target weight.';
+  String get onboardingErrorRate => _es
+      ? 'El ritmo debe estar entre 0.1 y 1.5 kg por semana.'
+      : 'The rate must be between 0.1 and 1.5 kg per week.';
+  String get onboardingEditTitle =>
+      _es ? 'Perfil de entrenamiento' : 'Training profile';
+  String get onboardingEditBody => _es
+      ? 'Actualiza tus respuestas y previsualiza un programa nuevo.'
+      : 'Update your answers and preview a new program.';
+
+  // Program preview and regeneration
+  String get previewTitle => _es ? 'Previsualizar programa' : 'Preview program';
+  String get previewBody => _es
+      ? 'Reemplazar tu programa actual no borra sesiones, historial ni récords.'
+      : 'Replacing your current program does not delete sessions, history or records.';
+  String get previewManualEditWarning => _es
+      ? 'Tu programa actual tiene ediciones manuales. Reemplazarlo descartará esos cambios. Las sesiones y el historial se conservan.'
+      : 'Your current program has manual edits. Replacing it will discard those edits. Sessions and history are kept.';
+  String get previewDiffersWarning => _es
+      ? 'El programa actual difiere del último programa generado.'
+      : 'The current program differs from the last generated program.';
+  String get previewReplace => _es ? 'Reemplazar programa' : 'Replace program';
+  String get previewKeep => _es ? 'Mantener el actual' : 'Keep current';
+  String get previewApplied =>
+      _es ? 'Programa actualizado.' : 'Program updated.';
+  String get previewKept => _es
+      ? 'Perfil guardado. Programa actual conservado.'
+      : 'Profile saved. Current program kept.';
+  String get previewFailed =>
+      _es ? 'No se pudo aplicar el programa.' : 'Could not apply the program.';
+  String previewFirstExercise(String name) =>
+      _es ? 'Primero: $name' : 'First: $name';
+  String get settingsTrainingProfile =>
+      _es ? 'Perfil de entrenamiento' : 'Training profile';
+  String get settingsTrainingProfileBody => _es
+      ? 'Tu objetivo, experiencia, agenda y equipamiento.'
+      : 'Your goal, experience, schedule and equipment.';
+  String get settingsRetakeOnboarding =>
+      _es ? 'Repetir el onboarding' : 'Retake onboarding';
+  String get settingsRegenerateProgram =>
+      _es ? 'Regenerar programa' : 'Regenerate program';
+  String get settingsNoProfile => _es
+      ? 'Completa el onboarding para ver tu perfil.'
+      : 'Finish onboarding to see your training profile.';
+  String settingsProfileSummary(
+    String goal,
+    String experience,
+    int days,
+    int minutes,
+  ) => _es
+      ? '$goal · $experience · $days días/semana · $minutes min'
+      : '$goal · $experience · $days days/week · $minutes min';
+  String settingsProfileMaxes(String values) =>
+      _es ? 'Máximos: $values' : 'Maxes: $values';
+  String settingsProfileEquipment(String equipment) =>
+      _es ? 'Equipamiento: $equipment' : 'Equipment: $equipment';
+  String settingsProfilePriorities(String muscles) =>
+      _es ? 'Prioridad: $muscles' : 'Priority: $muscles';
+  String goalLabel(String wire) {
+    const en = <String, String>{
+      'hypertrophy': 'Build muscle',
+      'strength': 'Build strength',
+      'body_composition': 'Body composition',
+    };
+    const es = <String, String>{
+      'hypertrophy': 'Ganar músculo',
+      'strength': 'Ganar fuerza',
+      'body_composition': 'Composición corporal',
+    };
+    return (_es ? es : en)[wire] ?? wire;
+  }
+
+  String experienceLabel(String wire) {
+    const en = <String, String>{
+      'beginner': 'Beginner',
+      'intermediate': 'Intermediate',
+      'advanced': 'Advanced',
+    };
+    const es = <String, String>{
+      'beginner': 'Principiante',
+      'intermediate': 'Intermedio',
+      'advanced': 'Avanzado',
+    };
+    return (_es ? es : en)[wire] ?? wire;
+  }
+
+  String equipmentLabel(String wire) {
+    const en = <String, String>{
+      'full_gym': 'Full gym',
+      'home_basics': 'Home basics',
+      'barbell_only': 'Barbell only',
+    };
+    const es = <String, String>{
+      'full_gym': 'Gimnasio completo',
+      'home_basics': 'Casa básica',
+      'barbell_only': 'Solo barra',
+    };
+    return (_es ? es : en)[wire] ?? wire;
+  }
+
+  String mainLiftLabel(String wire) {
+    const en = <String, String>{
+      'squat': 'Squat',
+      'bench': 'Bench press',
+      'deadlift': 'Deadlift',
+      'overhead_press': 'Overhead press',
+    };
+    const es = <String, String>{
+      'squat': 'Sentadilla',
+      'bench': 'Banca',
+      'deadlift': 'Peso muerto',
+      'overhead_press': 'Press militar',
+    };
+    return (_es ? es : en)[wire] ?? wire;
+  }
 
   // Home
   String greeting(String name) => name.isEmpty
@@ -568,7 +842,20 @@ class AppLocalizations {
       'day-2': 'Día 2',
       'day-3': 'Día 3',
     };
-    return (_es ? es : en)[dayId] ?? dayId;
+    final known = (_es ? es : en)[dayId];
+    if (known != null) {
+      return known;
+    }
+    // Generated and template ids end in their 1-based day number
+    // (`gen-day-2`, `531-day-2`, `gzclp-day-2`).
+    final match = RegExp(r'(\d+)$').firstMatch(dayId);
+    if (match != null) {
+      final number = int.tryParse(match.group(1)!);
+      if (number != null) {
+        return _es ? 'Día $number' : 'Day $number';
+      }
+    }
+    return dayId;
   }
 }
 

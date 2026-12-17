@@ -22,7 +22,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: <RouteBase>[
       GoRoute(
         path: '/onboarding',
-        builder: (context, state) => const OnboardingScreen(),
+        builder: (context, state) => OnboardingScreen(
+          editMode: state.uri.queryParameters['mode'] == 'edit',
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) =>

@@ -31,12 +31,32 @@ class ProgramTemplateDefinition {
     required this.mainLiftByDay,
     required this.build,
     required this.advance,
+    this.goals = const <TrainingGoal>{TrainingGoal.strength},
+    this.experienceLevels = const <ExperienceLevel>{
+      ExperienceLevel.beginner,
+      ExperienceLevel.intermediate,
+      ExperienceLevel.advanced,
+    },
+    this.minDays = 4,
+    this.maxDays = 4,
+    this.equipment = const <EquipmentAccess>{
+      EquipmentAccess.fullGym,
+      EquipmentAccess.homeBasics,
+      EquipmentAccess.barbellOnly,
+    },
   });
 
   final String id;
   final String name;
   final String description;
   final int dayCount;
+
+  /// Goals this template serves. The shipped templates are strength-oriented.
+  final Set<TrainingGoal> goals;
+  final Set<ExperienceLevel> experienceLevels;
+  final int minDays;
+  final int maxDays;
+  final Set<EquipmentAccess> equipment;
 
   /// The primary lift trained on each day id (used by progression).
   final Map<String, String> mainLiftByDay;
@@ -86,6 +106,10 @@ abstract final class ProgramTemplates {
         '531-day-3': 'ex-deadlift',
         '531-day-4': 'ex-ohp',
       },
+      equipment: const <EquipmentAccess>{
+        EquipmentAccess.fullGym,
+        EquipmentAccess.barbellOnly,
+      },
       build: _buildFiveThreeOne,
       advance: (state, session, completedSessions, increments) => _advanceCycle(
         state,
@@ -107,6 +131,10 @@ abstract final class ProgramTemplates {
         'gzclp-day-3': 'ex-deadlift',
         'gzclp-day-4': 'ex-ohp',
       },
+      equipment: <EquipmentAccess>{
+        EquipmentAccess.fullGym,
+        EquipmentAccess.barbellOnly,
+      },
       build: _buildGzclp,
       advance: _advanceGzclp,
     ),
@@ -120,6 +148,10 @@ abstract final class ProgramTemplates {
         'block-day-2': 'ex-bench',
         'block-day-3': 'ex-deadlift',
         'block-day-4': 'ex-ohp',
+      },
+      equipment: const <EquipmentAccess>{
+        EquipmentAccess.fullGym,
+        EquipmentAccess.barbellOnly,
       },
       build: _buildBlock,
       advance: (state, session, completedSessions, increments) => _advanceCycle(

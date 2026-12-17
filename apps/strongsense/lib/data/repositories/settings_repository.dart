@@ -8,12 +8,12 @@ class SettingsRepository {
 
   final AppDatabase _database;
 
-  static const String _recordKey = 'app';
+  static const String recordKey = 'app';
 
   Future<AppSettings> load() async {
     final stored = await _database
         .store(AppDatabase.settingsStore)
-        .record(_recordKey)
+        .record(recordKey)
         .get(_database.db);
     if (stored == null) {
       return const AppSettings();
@@ -27,7 +27,7 @@ class SettingsRepository {
 
   Future<void> save(AppSettings settings) => _database
       .store(AppDatabase.settingsStore)
-      .record(_recordKey)
+      .record(recordKey)
       .put(_database.db, settings.toJson());
 
   Future<void> clear() =>

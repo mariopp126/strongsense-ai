@@ -38,6 +38,14 @@ Enums use their snake_case `wire` value on disk and on the wire.
   `repsMax` encodes a range such as 15–20, and `loadKg: null` marks machine or
   bodyweight accessories.
 
+Generated Smart Start programs use `program-gen-<goal>-<days>d-<minutes>m-<equipment>`
+as the program id, `gen-day-*` day ids and
+`gen-ex-<day>-<slot>-<catalogId>` exercise ids. The embedded catalog id keeps pain
+guidance and max derivation working without adding a new persisted field. AI proposals
+always use the catalog ids directly. Catalog ids are defined once in Dart
+(`ExerciseCatalog`) and mirrored by the server (`app/program_catalog.py`); the shared
+fixture is [`contract/program-catalog.json`](contract/program-catalog.json).
+
 ### Check-in
 
 ```json
@@ -157,6 +165,47 @@ Persisted as `{ "generatedAt": "...", "plan": { ...CoachPlan } }` under the sess
 when a workout starts, and under the stable key `latest` as soon as a check-in plan is
 generated (so the Coach tab and Home teaser can show it before the workout starts).
 
+### Onboarding profile (Smart Start)
+
+Stored inside `AppSettings.onboardingProfile`; `null` until the wizard completes.
+Existing users whose v1 settings only have `onboardingComplete: true` get a synthesized
+legacy profile (`strength`, `intermediate`, 3 days, 45 min, full gym) without touching
+their current program.
+
+```json
+{
+  "goal": "hypertrophy",
+  "bodyCompositionDirection": null,
+  "experience": "intermediate",
+  "daysPerWeek": 4,
+  "sessionMinutes": 60,
+  "equipment": "full_gym",
+  "targetWeightKg": null,
+  "rateKgPerWeek": null,
+  "liftMaxKg": { "squatKg": 140.0, "benchKg": 100.0, "deadliftKg": 180.0 },
+  "priorityMuscles": ["chest", "back"],
+  "equipmentPreference": "machines",
+  "weakestLift": null,
+  "painAreas": ["knee"],
+  "meetDate": null,
+  "completedAt": "2026-12-02T09:30:00.000Z",
+  "generatedProgramId": "program-gen-hypertrophy-4d-60m-full_gym",
+  "generatedProgramHash": "6f2a1c0d9b3e4f77"
+}
+```
+
+- `goal`: `hypertrophy`, `strength` or `body_composition`.
+- `bodyCompositionDirection`: `lose`/`gain`, required only for body composition.
+- `experience`: `beginner`, `intermediate` or `advanced`.
+- `daysPerWeek`: 2–6; `sessionMinutes`: 30, 45, 60 or 90.
+- `equipment`: `full_gym`, `home_basics` or `barbell_only`.
+- `priorityMuscles`: at most four; `equipmentPreference`: `free_weights`, `machines` or
+  `no_preference`; `weakestLift`: `squat`, `bench`, `deadlift` or `overhead_press`
+  (strength only).
+- `generatedProgramId`/`generatedProgramHash`: the last program the generator applied.
+  A regeneration compares the active program against these to warn before discarding
+  manual edits. The hash is a stable FNV-1a fingerprint of `TrainingProgram.toJson()`.
+
 ### Settings
 
 ```json
@@ -174,6 +223,7 @@ generated (so the Coach tab and Home teaser can show it before the workout start
   "coachBaseUrl": "http://127.0.0.1:8080",
   "theme": "system",
   "onboardingComplete": true,
+  "onboardingProfile": { "...OnboardingProfile..." },
   "userName": "Mario",
   "bodyWeightKg": 82.5,
   "remindersEnabled": false,

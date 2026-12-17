@@ -37,7 +37,13 @@ class HomeScreen extends ConsumerWidget {
               size: 22,
             ),
             const SizedBox(width: SsSpacing.sm),
-            Text(l10n.appName),
+            Expanded(
+              child: Text(
+                l10n.appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),

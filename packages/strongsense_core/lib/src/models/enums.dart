@@ -151,3 +151,117 @@ enum PainArea {
     orElse: () => throw FormatException('Unknown PainArea: $value'),
   );
 }
+
+/// The primary training goal captured during Smart Start onboarding.
+enum TrainingGoal {
+  hypertrophy('hypertrophy'),
+  strength('strength'),
+  bodyComposition('body_composition');
+
+  const TrainingGoal(this.wire);
+  final String wire;
+
+  static TrainingGoal fromWire(String value) => values.firstWhere(
+    (goal) => goal.wire == value,
+    orElse: () => throw FormatException('Unknown TrainingGoal: $value'),
+  );
+}
+
+/// Lose or gain, chosen on the body-composition branch.
+enum BodyCompositionDirection {
+  lose('lose'),
+  gain('gain');
+
+  const BodyCompositionDirection(this.wire);
+  final String wire;
+
+  static BodyCompositionDirection fromWire(String value) => values.firstWhere(
+    (direction) => direction.wire == value,
+    orElse: () =>
+        throw FormatException('Unknown BodyCompositionDirection: $value'),
+  );
+}
+
+/// Training experience. Also drives the terminology mode in the Clarity phase.
+enum ExperienceLevel {
+  beginner('beginner'),
+  intermediate('intermediate'),
+  advanced('advanced');
+
+  const ExperienceLevel(this.wire);
+  final String wire;
+
+  static ExperienceLevel fromWire(String value) => values.firstWhere(
+    (level) => level.wire == value,
+    orElse: () => throw FormatException('Unknown ExperienceLevel: $value'),
+  );
+}
+
+/// Equipment the athlete can train with.
+enum EquipmentAccess {
+  fullGym('full_gym'),
+  homeBasics('home_basics'),
+  barbellOnly('barbell_only');
+
+  const EquipmentAccess(this.wire);
+  final String wire;
+
+  static EquipmentAccess fromWire(String value) => values.firstWhere(
+    (equipment) => equipment.wire == value,
+    orElse: () => throw FormatException('Unknown EquipmentAccess: $value'),
+  );
+}
+
+/// Muscle groups the athlete can prioritise on the hypertrophy branch.
+enum MuscleGroup {
+  chest('chest'),
+  back('back'),
+  shoulders('shoulders'),
+  arms('arms'),
+  quads('quads'),
+  hamstrings('hamstrings'),
+  glutes('glutes'),
+  calves('calves'),
+  core('core');
+
+  const MuscleGroup(this.wire);
+  final String wire;
+
+  static MuscleGroup fromWire(String value) => values.firstWhere(
+    (group) => group.wire == value,
+    orElse: () => throw FormatException('Unknown MuscleGroup: $value'),
+  );
+}
+
+/// Free-weight versus machine preference on the hypertrophy branch.
+enum EquipmentPreference {
+  freeWeights('free_weights'),
+  machines('machines'),
+  noPreference('no_preference');
+
+  const EquipmentPreference(this.wire);
+  final String wire;
+
+  static EquipmentPreference fromWire(String value) => values.firstWhere(
+    (preference) => preference.wire == value,
+    orElse: () => throw FormatException('Unknown EquipmentPreference: $value'),
+  );
+}
+
+/// The four main barbell lifts, used by the strength branch ("weakest lift").
+enum MainLift {
+  squat('squat', 'ex-squat'),
+  bench('bench', 'ex-bench'),
+  deadlift('deadlift', 'ex-deadlift'),
+  overheadPress('overhead_press', 'ex-ohp');
+
+  const MainLift(this.wire, this.catalogId);
+
+  final String wire;
+  final String catalogId;
+
+  static MainLift fromWire(String value) => values.firstWhere(
+    (lift) => lift.wire == value,
+    orElse: () => throw FormatException('Unknown MainLift: $value'),
+  );
+}

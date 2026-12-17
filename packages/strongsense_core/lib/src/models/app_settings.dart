@@ -1,6 +1,7 @@
 import '../json/json_utils.dart';
 import 'coach_context.dart';
 import 'enums.dart';
+import 'onboarding_profile.dart';
 
 /// Persisted user preferences and coach configuration.
 class AppSettings {
@@ -14,6 +15,7 @@ class AppSettings {
     this.coachToken = '',
     this.theme = 'system',
     this.onboardingComplete = false,
+    this.onboardingProfile,
     this.userName = '',
     this.bodyWeightKg,
     this.remindersEnabled = false,
@@ -26,31 +28,42 @@ class AppSettings {
     this.quietEndHour = 7,
   });
 
-  factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
-    unit: Unit.fromWire(json.optString('unit') ?? 'kg'),
-    language: json.optString('language') ?? 'en',
-    increments: json.optMap('increments') == null
-        ? const Increments()
-        : Increments.fromJson(json.requireMap('increments')),
-    deloadPolicy: DeloadPolicy.fromWire(
-      json.optString('deloadPolicy') ?? 'every_fourth_week',
-    ),
-    coachEnabled: json.optBool('coachEnabled') ?? false,
-    coachBaseUrl: json.optString('coachBaseUrl') ?? 'http://127.0.0.1:8080',
-    coachToken: json.optString('coachToken') ?? '',
-    theme: json.optString('theme') ?? 'system',
-    onboardingComplete: json.optBool('onboardingComplete') ?? false,
-    userName: json.optString('userName') ?? '',
-    bodyWeightKg: json.optDouble('bodyWeightKg'),
-    remindersEnabled: json.optBool('remindersEnabled') ?? false,
-    reminderHour: _clampInt(json.optInt('reminderHour') ?? 18, 0, 23),
-    reminderMinute: _clampInt(json.optInt('reminderMinute') ?? 0, 0, 59),
-    reminderWeekdays: _normalizeWeekdays(json.optIntList('reminderWeekdays')),
-    restNotificationsEnabled: json.optBool('restNotificationsEnabled') ?? true,
-    quietHoursEnabled: json.optBool('quietHoursEnabled') ?? false,
-    quietStartHour: _clampInt(json.optInt('quietStartHour') ?? 22, 0, 23),
-    quietEndHour: _clampInt(json.optInt('quietEndHour') ?? 7, 0, 23),
-  );
+  factory AppSettings.fromJson(Map<String, dynamic> json) {
+    final onboardingComplete = json.optBool('onboardingComplete') ?? false;
+    final hasProfile = json.optMap('onboardingProfile') != null;
+    return AppSettings(
+      unit: Unit.fromWire(json.optString('unit') ?? 'kg'),
+      language: json.optString('language') ?? 'en',
+      increments: json.optMap('increments') == null
+          ? const Increments()
+          : Increments.fromJson(json.requireMap('increments')),
+      deloadPolicy: DeloadPolicy.fromWire(
+        json.optString('deloadPolicy') ?? 'every_fourth_week',
+      ),
+      coachEnabled: json.optBool('coachEnabled') ?? false,
+      coachBaseUrl: json.optString('coachBaseUrl') ?? 'http://127.0.0.1:8080',
+      coachToken: json.optString('coachToken') ?? '',
+      theme: json.optString('theme') ?? 'system',
+      onboardingComplete: onboardingComplete,
+      // v1 settings have no profile. Existing users keep their program and get
+      // a legacy profile that describes it; users who never finished onboarding
+      // get no profile (the wizard collects one).
+      onboardingProfile: hasProfile
+          ? OnboardingProfile.fromJson(json.requireMap('onboardingProfile'))
+          : (onboardingComplete ? OnboardingProfile.legacy() : null),
+      userName: json.optString('userName') ?? '',
+      bodyWeightKg: json.optDouble('bodyWeightKg'),
+      remindersEnabled: json.optBool('remindersEnabled') ?? false,
+      reminderHour: _clampInt(json.optInt('reminderHour') ?? 18, 0, 23),
+      reminderMinute: _clampInt(json.optInt('reminderMinute') ?? 0, 0, 59),
+      reminderWeekdays: _normalizeWeekdays(json.optIntList('reminderWeekdays')),
+      restNotificationsEnabled:
+          json.optBool('restNotificationsEnabled') ?? true,
+      quietHoursEnabled: json.optBool('quietHoursEnabled') ?? false,
+      quietStartHour: _clampInt(json.optInt('quietStartHour') ?? 22, 0, 23),
+      quietEndHour: _clampInt(json.optInt('quietEndHour') ?? 7, 0, 23),
+    );
+  }
 
   final Unit unit;
   final String language;
@@ -61,6 +74,10 @@ class AppSettings {
   final String coachToken;
   final String theme;
   final bool onboardingComplete;
+
+  /// Smart Start answers. Null until the user finishes the wizard; legacy
+  /// completions are synthesized from the old settings on load.
+  final OnboardingProfile? onboardingProfile;
   final String userName;
   final double? bodyWeightKg;
 
@@ -89,6 +106,8 @@ class AppSettings {
     'coachToken': coachToken,
     'theme': theme,
     'onboardingComplete': onboardingComplete,
+    if (onboardingProfile != null)
+      'onboardingProfile': onboardingProfile!.toJson(),
     'userName': userName,
     'bodyWeightKg': bodyWeightKg,
     'remindersEnabled': remindersEnabled,
@@ -111,6 +130,8 @@ class AppSettings {
     String? coachToken,
     String? theme,
     bool? onboardingComplete,
+    OnboardingProfile? onboardingProfile,
+    bool clearOnboardingProfile = false,
     String? userName,
     double? bodyWeightKg,
     bool clearBodyWeight = false,
@@ -133,6 +154,9 @@ class AppSettings {
       coachToken: coachToken ?? this.coachToken,
       theme: theme ?? this.theme,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+      onboardingProfile: clearOnboardingProfile
+          ? null
+          : (onboardingProfile ?? this.onboardingProfile),
       userName: userName ?? this.userName,
       bodyWeightKg: clearBodyWeight
           ? null

@@ -17,9 +17,15 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.program_catalog import (
+    MAIN_LIFT_MAX_KEYS,
+    available_for,
+    is_known,
+)
 
 CONTRACT_VERSION = 1
 SERVICE_NAME = "strongsense-coach-api"
@@ -462,6 +468,288 @@ class Health(BaseModel):
     llmConfigured: bool
     providers: list[ProviderInfo] = Field(default_factory=list)
     cacheBackend: str = "none"
+
+
+# ---------------------------------------------------------------------------
+# Program contract (POST /v1/coach/program, version 1)
+# ---------------------------------------------------------------------------
+
+
+class ProgramGoal(StrEnum):
+    """Smart Start goal branches."""
+
+    HYPERTROPHY = "hypertrophy"
+    STRENGTH = "strength"
+    BODY_COMPOSITION = "body_composition"
+
+
+class ProgramDirection(StrEnum):
+    """Lose or gain on the body-composition branch."""
+
+    LOSE = "lose"
+    GAIN = "gain"
+
+
+class ProgramExperience(StrEnum):
+    """Training experience captured at onboarding."""
+
+    BEGINNER = "beginner"
+    INTERMEDIATE = "intermediate"
+    ADVANCED = "advanced"
+
+
+class ProgramEquipment(StrEnum):
+    """Equipment the athlete can train with."""
+
+    FULL_GYM = "full_gym"
+    HOME_BASICS = "home_basics"
+    BARBELL_ONLY = "barbell_only"
+
+
+class ProgramMuscle(StrEnum):
+    """Muscle groups the athlete can prioritise."""
+
+    CHEST = "chest"
+    BACK = "back"
+    SHOULDERS = "shoulders"
+    ARMS = "arms"
+    QUADS = "quads"
+    HAMSTRINGS = "hamstrings"
+    GLUTES = "glutes"
+    CALVES = "calves"
+    CORE = "core"
+
+
+class ProgramEquipmentPreference(StrEnum):
+    """Free-weight versus machine preference."""
+
+    FREE_WEIGHTS = "free_weights"
+    MACHINES = "machines"
+    NO_PREFERENCE = "no_preference"
+
+
+class ProgramMainLift(StrEnum):
+    """Main lifts used by the strength branch."""
+
+    SQUAT = "squat"
+    BENCH = "bench"
+    DEADLIFT = "deadlift"
+    OVERHEAD_PRESS = "overhead_press"
+
+
+class ProgramSource(StrEnum):
+    """Program proposals are only ever produced by the LLM."""
+
+    LLM = "llm"
+
+
+class LiftMaxes(StrictModel):
+    """Optional one-rep maxes captured on the strength branch."""
+
+    squatKg: float | None = Field(default=None, gt=0.0, le=1000.0)
+    benchKg: float | None = Field(default=None, gt=0.0, le=1000.0)
+    deadliftKg: float | None = Field(default=None, gt=0.0, le=1000.0)
+
+
+class ProgramProfile(StrictModel):
+    """Validated Smart Start answers sent by the app."""
+
+    goal: ProgramGoal
+    bodyCompositionDirection: ProgramDirection | None = None
+    experience: ProgramExperience
+    daysPerWeek: int = Field(ge=2, le=6)
+    sessionMinutes: Literal[30, 45, 60, 90]
+    equipment: ProgramEquipment
+    targetWeightKg: float | None = Field(default=None, gt=0.0, le=500.0)
+    rateKgPerWeek: float | None = Field(default=None, ge=-1.5, le=1.5)
+    liftMaxKg: LiftMaxes = Field(default_factory=LiftMaxes)
+    priorityMuscles: list[ProgramMuscle] = Field(default_factory=list, max_length=4)
+    equipmentPreference: ProgramEquipmentPreference = ProgramEquipmentPreference.NO_PREFERENCE
+    weakestLift: ProgramMainLift | None = None
+    painAreas: list[PainArea] = Field(default_factory=list, max_length=7)
+    meetDate: date | None = None
+
+    @model_validator(mode="after")
+    def _validate_branch_answers(self) -> ProgramProfile:
+        if self.goal is ProgramGoal.BODY_COMPOSITION:
+            if self.bodyCompositionDirection is None:
+                raise ValueError(
+                    "bodyCompositionDirection is required for a body-composition goal"
+                )
+        elif self.bodyCompositionDirection is not None:
+            raise ValueError(
+                "bodyCompositionDirection is only valid for a body-composition goal"
+            )
+        if self.weakestLift is not None and self.goal is not ProgramGoal.STRENGTH:
+            raise ValueError("weakestLift is only valid for a strength goal")
+        if len(set(self.priorityMuscles)) != len(self.priorityMuscles):
+            raise ValueError("priorityMuscles must not contain duplicates")
+        if len(set(self.painAreas)) != len(self.painAreas):
+            raise ValueError("painAreas must not contain duplicates")
+        return self
+
+
+class ProgramConstraints(StrictModel):
+    """Limits the client asks the server to respect for a program proposal."""
+
+    minDays: int = Field(default=2, ge=2, le=6)
+    maxDays: int = Field(default=6, ge=2, le=6)
+    maxExercisesPerDay: int = Field(default=8, ge=1, le=8)
+    maxSetsPerExercise: int = Field(default=20, ge=0, le=20)
+    maxLoadKg: float = Field(default=1000.0, ge=0.0, le=1000.0)
+
+    @model_validator(mode="after")
+    def _validate_day_range(self) -> ProgramConstraints:
+        if self.minDays > self.maxDays:
+            raise ValueError("minDays must be less than or equal to maxDays")
+        return self
+
+
+class ProgramRequest(StrictModel):
+    """Request body of ``POST /v1/coach/program``."""
+
+    contractVersion: int
+    locale: str = Field(default="en", min_length=2, max_length=35)
+    profile: ProgramProfile
+    catalogVersion: int
+    constraints: ProgramConstraints = Field(default_factory=ProgramConstraints)
+
+
+class ProgramSetTarget(StrictModel):
+    """One prescribed set of a program proposal."""
+
+    reps: int = Field(ge=1, le=100)
+    repsMax: int | None = Field(default=None, ge=1, le=100)
+    loadKg: float | None = Field(default=None, ge=0.0, le=1000.0)
+    rpeCap: float | None = Field(default=None, ge=0.0, le=10.0)
+
+    @model_validator(mode="after")
+    def _validate_reps_range(self) -> ProgramSetTarget:
+        if self.repsMax is not None and self.repsMax < self.reps:
+            raise ValueError("repsMax must be greater than or equal to reps")
+        return self
+
+
+class ProgramExerciseProposal(StrictModel):
+    """An exercise in an AI program proposal (ids must be catalog ids)."""
+
+    id: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=160)
+    role: Role
+    setTargets: list[ProgramSetTarget] = Field(default_factory=list, max_length=20)
+    notes: str | None = Field(default=None, max_length=500)
+
+
+class ProgramDayProposal(StrictModel):
+    """One training day in an AI program proposal."""
+
+    id: str = Field(min_length=1, max_length=80)
+    title: str = Field(min_length=1, max_length=160)
+    focus: str = Field(default="", max_length=80)
+    exercises: list[ProgramExerciseProposal] = Field(min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def _validate_unique_exercise_ids(self) -> ProgramDayProposal:
+        ids = [exercise.id for exercise in self.exercises]
+        if len(ids) != len(set(ids)):
+            raise ValueError("program day exercise ids must be unique")
+        return self
+
+
+class ProgramProposal(StrictModel):
+    """Structured program proposed by the model."""
+
+    name: str = Field(min_length=1, max_length=160)
+    days: list[ProgramDayProposal] = Field(min_length=2, max_length=6)
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def _validate_unique_day_ids(self) -> ProgramProposal:
+        ids = [day.id for day in self.days]
+        if len(ids) != len(set(ids)):
+            raise ValueError("program day ids must be unique")
+        return self
+
+
+class ProgramMeta(StrictModel):
+    """Diagnostics about how a program proposal was produced."""
+
+    provider: str = Field(default="", max_length=80)
+    model: str = Field(default="", max_length=160)
+    latencyMs: int = Field(ge=0)
+    clamped: bool = False
+    droppedExercises: int = Field(default=0, ge=0)
+
+
+class ProgramResponse(StrictModel):
+    """Successful response body of ``POST /v1/coach/program``."""
+
+    contractVersion: int = CONTRACT_VERSION
+    source: ProgramSource = ProgramSource.LLM
+    program: ProgramProposal
+    meta: ProgramMeta
+
+
+class ProgramValidationError(Exception):
+    """The proposal parsed structurally but is unsafe or off-catalog."""
+
+
+def clamp_and_validate_program(
+    proposal: ProgramProposal,
+    profile: ProgramProfile,
+) -> tuple[ProgramProposal, bool]:
+    """Validate catalog ids/equipment and clamp loads to profile maxes.
+
+    Returns the (possibly clamped) proposal and whether anything changed.
+    Unknown ids and equipment mismatches raise [ProgramValidationError] instead
+    of being renamed: the app must never receive an exercise it cannot train.
+    """
+    allowed = available_for(profile.equipment.value)
+    if len(proposal.days) != profile.daysPerWeek:
+        raise ProgramValidationError(
+            "program day count must match the onboarding profile"
+        )
+    clamped = False
+    days: list[ProgramDayProposal] = []
+    for day in proposal.days:
+        exercises: list[ProgramExerciseProposal] = []
+        for exercise in day.exercises:
+            if not is_known(exercise.id):
+                raise ProgramValidationError(
+                    f"unknown exercise id {exercise.id!r}"
+                )
+            if exercise.id not in allowed:
+                raise ProgramValidationError(
+                    f"exercise {exercise.id!r} is not available with "
+                    f"{profile.equipment.value}"
+                )
+            cap = _load_cap(exercise.id, profile)
+            targets: list[ProgramSetTarget] = []
+            for target in exercise.setTargets:
+                load = target.loadKg
+                if load is not None and cap is not None and load > cap:
+                    load = cap
+                    clamped = True
+                targets.append(target.model_copy(update={"loadKg": load}))
+            exercises.append(
+                exercise.model_copy(update={"setTargets": targets})
+            )
+        if profile.goal is ProgramGoal.STRENGTH and not any(
+            exercise.role is Role.MAIN for exercise in exercises
+        ):
+            raise ProgramValidationError(
+                f"strength day {day.id!r} has no main lift"
+            )
+        days.append(day.model_copy(update={"exercises": exercises}))
+    return proposal.model_copy(update={"days": days}), clamped
+
+
+def _load_cap(exercise_id: str, profile: ProgramProfile) -> float | None:
+    key = MAIN_LIFT_MAX_KEYS.get(exercise_id)
+    if key is None:
+        return None
+    value = getattr(profile.liftMaxKg, key)
+    return float(value) if value is not None else None
 
 
 # ---------------------------------------------------------------------------

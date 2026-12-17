@@ -2,7 +2,8 @@
 
 FastAPI service that enriches the StrongSense AI app's deterministic
 training plan with a validated, safety-clamped LLM coaching plan, with an
-optional PostgreSQL plan cache.
+optional PostgreSQL plan cache. It also optionally refines the deterministic Smart
+Start first program with a catalog-validated proposal.
 
 The Flutter app owns all training rules and always works offline. This service only:
 
@@ -13,12 +14,19 @@ The Flutter app owns all training rules and always works offline. This service o
 5. applies the contract safety clamp (`app/safety.py`),
 6. returns a normalized `CoachPlan` — or the baseline as a rules fallback.
 
+For `POST /v1/coach/program` the same provider/repair ladder returns a structured
+program proposal. The server rejects unknown catalog ids and equipment mismatches,
+clamps loads to the profile maxes, and never caches proposals; the app keeps its
+deterministic program on any failure.
+
 The service is **stateless by default**: no database, no persistence, no PII. When
 `DATABASE_URL` is set it optionally caches coaching responses in PostgreSQL
 (`coach_plan_cache`); cached entries contain only structured training data, expire
 after `CACHE_TTL_SECONDS`, and `rules_fallback` responses are never cached.
 The wire contract lives in [`docs/contract/contract.md`](../../docs/contract/contract.md); its example
-payloads are loaded by both the Dart and Python test suites.
+payloads are loaded by both the Dart and Python test suites. The planned home-server
+deployment with a local Ollama model and phone access is described in
+[`docs/home-server-deployment.md`](../../docs/home-server-deployment.md).
 
 - Service: `strongsense-coach-api` version `0.1.0`
 - Contract version: `1`
@@ -88,6 +96,22 @@ with `source: "rules_fallback"`.
 
 `meta` reports `provider`, `model`, `latencyMs`, `clamped` and `droppedAdjustments`.
 
+### `POST /v1/coach/program`
+
+Request: [`docs/contract/program-request.example.json`](../../docs/contract/program-request.example.json).
+Response `200`: [`docs/contract/program-response.example.json`](../../docs/contract/program-response.example.json).
+
+Request fields: `contractVersion` (must be `1`), `locale`, the onboarding `profile`,
+`catalogVersion` (must match [`program-catalog.json`](../../docs/contract/program-catalog.json))
+and optional `constraints`. The response contains `source: "llm"`, the proposed
+`program` and `meta` (`provider`, `model`, `latencyMs`, `clamped`, `droppedExercises`).
+
+Every exercise id must exist in the shared catalog and support the profile equipment;
+unknown ids are rejected, never renamed. Loads above a supplied squat/bench/deadlift
+max are clamped down and reported in `meta.clamped`. Proposals are not cached. There is
+no server-side deterministic fallback for this endpoint: on any failure it returns
+`503` and the app keeps the program it generated locally.
+
 ### Error body
 
 Every error uses the same envelope:
@@ -101,10 +125,11 @@ Every error uses the same envelope:
 | 400 | `invalid_request` | Malformed or out-of-range payload (including a bad JSON body). |
 | 401 | `unauthorized` | `COACH_API_TOKEN` configured and bearer token missing/wrong. |
 | 409 | `contract_version_unsupported` | `contractVersion` is not `1`. |
+| 409 | `catalog_version_unsupported` | Program `catalogVersion` does not match the server catalog. |
 | 413 | `payload_too_large` | Request body over 256 KB. |
 | 429 | `rate_limited` | Per-client request budget exceeded (`Retry-After` header). |
 | 503 | `llm_not_configured` | No provider configured and `forceRules` is false. |
-| 503 | `llm_unavailable` | Every configured provider failed and no baseline was supplied. |
+| 503 | `llm_unavailable` | Every configured provider failed, provider output was invalid, or no baseline was supplied. |
 
 Responses always carry `X-Request-ID` (echoed from the request when well-formed,
 otherwise generated). CORS is restricted to `ALLOWED_ORIGINS` (default: the local web
@@ -181,7 +206,7 @@ provider failed, `2` none configured.
 | `APP_ENV` | `development` | Free-form label; `test` disables the startup log line. |
 | `COACH_HOST` | `127.0.0.1` | Used by `python -m app.main`; Docker uses `0.0.0.0`. |
 | `COACH_PORT` | `8080` | Same. |
-| `COACH_API_TOKEN` | empty | Optional bearer token for `/v1/coach/plan`. Empty = auth off. |
+| `COACH_API_TOKEN` | empty | Optional bearer token for `/v1/coach/plan` and `/v1/coach/program`. Empty = auth off. |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma list or JSON array. |
 | `MAX_REQUESTS_PER_MIN` | `30` | Per client IP (+token when present). `0` disables. |
 | `LLM_PROVIDER` | empty | `openai_compatible` or `anthropic`; empty = no AI. |
@@ -213,8 +238,9 @@ them with `--env-file` or your orchestrator's secret store.
 
 - Keys live only on the server (`server/coach_api/.env`). `.env` is gitignored and CI
   fails if a tracked `.env` or private key file exists.
-- `COACH_API_TOKEN` is optional; when set, `/v1/coach/plan` requires
-  `Authorization: Bearer <token>` (constant-time compare). `/health` stays public.
+- `COACH_API_TOKEN` is optional; when set, `/v1/coach/plan` and
+  `/v1/coach/program` require `Authorization: Bearer <token>` (constant-time compare).
+  `/health` stays public.
 - Logs are structured JSON lines with request id, method, path, status, latency, LLM
   provider/model and token counts only. Request/response bodies, headers and keys are
   never logged.
@@ -239,9 +265,9 @@ From `server/coach_api`:
 ```
 
 The suite uses FastAPI's `TestClient` and `respx`; it never touches the network. It
-loads the shared fixtures from `../../docs/contract/` (contract examples + the unsafe
-model output) so the Python clamp is proven against the same data as the Dart client.
-Coverage is enforced at 85%.
+loads the shared fixtures from `../../docs/contract/` (contract examples, program
+examples and the catalog + unsafe model output) so the Python validation is proven
+against the same data as the Dart client. Coverage is enforced at 85%.
 
 Live smoke test (server running):
 
@@ -263,11 +289,12 @@ server/coach_api/
   app/
     main.py       FastAPI app factory, routes, middleware, error handlers
     config.py     pydantic-settings configuration + provider helpers
-    schemas.py    Pydantic v2 contract models (request, plan, raw model output)
-    prompt.py     system + user prompt construction
+    schemas.py    Pydantic v2 contract models (request, plan, program, raw output)
+    prompt.py     session + program prompt construction
     llm.py        provider clients, retries, repair retry, fallback
     safety.py     contract section 5 clamp (deload-aware)
-    coach.py      orchestration (forceRules, fallback, clamping, meta)
+    program_catalog.py shared exercise catalog ids/equipment
+    coach.py      orchestration (forceRules, fallback, clamping, meta, program)
     auth.py       optional bearer auth
     ratelimit.py  in-memory token-bucket limiter
     logging.py    structured JSON logging + request ids

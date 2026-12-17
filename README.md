@@ -39,7 +39,26 @@ Most trackers record what you did. StrongSense decides **what you should do toda
 | Time available | Trims accessories instead of rushing rest periods. |
 | Optional LLM | Adds coaching tips and a second opinion **clamped by deterministic safety bounds**. |
 
-## The 3-day program
+## Smart Start: your first program
+
+New users answer a short, goal-branching wizard: goal (build muscle, build strength,
+change body composition), experience, weekly schedule, session length, equipment, pain
+areas and the follow-ups for their branch. A **deterministic pure-Dart generator** builds
+the first `TrainingProgram` offline from those answers:
+
+- day count and exercise count follow the available days and session length;
+- equipment filters a shared exercise catalog (full gym, home basics, barbell only);
+- goal and experience change the archetype, reps, sets and starting loads;
+- strength uses the supplied maxes and trains the weakest lift first;
+- missing maxes use the same conservative starting loads as the seeded program.
+
+The result is editable immediately in the program editor. When the coach server is
+configured, onboarding can optionally ask the AI for a refined proposal; the server
+validates it, the app validates and clamps it again, and any failure keeps the
+deterministic program. The seeded 3-day powerbuilding program is now the fallback and
+the "restore default" target rather than the mandatory first program.
+
+## The seeded 3-day program
 
 | Day | Focus | Main lift | Accessories |
 |---|---|---|---|
@@ -48,7 +67,8 @@ Most trackers record what you did. StrongSense decides **what you should do toda
 | 3 | Full body | Deadlift | Goblet squats, hamstring curls, DB shoulder press, lateral raises |
 
 Work sets, reps and starting loads are seeded exactly as in the reference design.
-Progress is carried forward automatically from what you actually lifted.
+Progress is carried forward automatically from what you actually lifted. Restoring the
+default program from Settings or resetting the app returns to this plan.
 
 ## Program templates
 
@@ -67,6 +87,11 @@ overwrite your changes); reselect the template to reattach.
 
 ## Features
 
+- **Smart Start onboarding**: a goal-branching wizard that generates an editable first
+  program fully offline, with an optional AI refinement and deterministic fallback.
+- **Goal-aware program generation**: hypertrophy, strength and body-composition
+  archetypes across 2–6 days, with equipment, session length, experience, priority
+  muscles, weakest lift and max inputs. The shared catalog is mirrored by the server.
 - **Readiness check-in** with weighted scoring, pain caps and explainable components.
 - **Auto-regulation matrix** covering green/amber/orange/red readiness × easy/normal/hard last session.
 - **Smart deloads**: week 4, red readiness, severe pain, or repeated hard missed sessions.
@@ -76,6 +101,7 @@ overwrite your changes); reselect the template to reattach.
 - **Session summary**: volume, e1RM, missed sets, duration, PR detection, next-session targets.
 - **Training reminders & rest notifications**: local notifications for selected weekdays/times, quiet hours, and rest-timer completion.
 - **Program templates**: 5/3/1, GZCLP and block periodization with template-aware progression.
+- **Retake and regenerate**: change the training profile or regenerate with a day-by-day preview, manual-edit warning and replace/keep choice.
 - **History & progress**: session log plus e1RM line chart and volume bar chart.
 - **Local-first**: sembast on device/IndexedDB in the browser; no account required.
 - **Mobile + web**: Flutter for Android, iOS and an installable PWA.
@@ -163,6 +189,10 @@ Then in the app: **Settings → AI coach → Enable**, set the URL
 
 > Android emulator: the app automatically rewrites `localhost` to `10.0.2.2`.
 > Physical device: run the server with `--host 0.0.0.0` and use your LAN IP.
+
+> Home-server deployment with a local Ollama model and phone access over Tailscale is
+> planned in [`docs/home-server-deployment.md`](docs/home-server-deployment.md)
+> (epic #42).
 
 ### 3. Try the coach API directly
 
@@ -273,13 +303,21 @@ The product definition and priority order live in
 - [x] Session reminders and rest-timer notifications
 - [x] Export/import backups and CSV reports
 - [x] Optional PostgreSQL plan cache and provider diagnostics
+- [x] Smart Start goal-based onboarding (hypertrophy / strength / body composition)
+- [x] Offline deterministic program generation from onboarding answers
+- [x] Optional AI program refinement with deterministic fallback
+- [x] Retake/regenerate flow with a preview and manual-edit warning
 
-**Next — v0.2 Smart Start**
+**Now — Home-server deployment + local AI trial (v0.2.1)**
 
-- [ ] Goal-based onboarding (hypertrophy / strength / body composition)
-- [ ] Offline deterministic program generation from onboarding answers
-- [ ] Optional AI program refinement with deterministic fallback
-- [ ] Regenerate program safely without losing manual edits
+Plan: [`docs/home-server-deployment.md`](docs/home-server-deployment.md) · Epic: #42
+
+- [x] Collect home-server specs and choose the local AI model profile (#43)
+- [x] Docker Compose stack for Coach API + Ollama on Ubuntu (#44)
+- [ ] Wire Ollama and smoke-test plan/program endpoints (#45)
+- [ ] Expose the Coach API to the owner's phone over Tailscale HTTPS (#46)
+- [ ] Phone-ready coach connection and Android network permission (#47)
+- [ ] Home-server operations, security and recovery runbook (#48)
 
 **Then — v0.3 Accountability**
 

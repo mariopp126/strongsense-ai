@@ -30,8 +30,13 @@ import httpx
 from pydantic import SecretStr, ValidationError
 
 from app.config import PROVIDER_ANTHROPIC, Settings
-from app.prompt import build_messages
-from app.schemas import CoachRequest, ModelPlan
+from app.prompt import build_messages, build_program_messages
+from app.schemas import (
+    CoachRequest,
+    ModelPlan,
+    ProgramProposal,
+    ProgramRequest,
+)
 
 RETRY_BACKOFF_SECONDS = 0.25
 MAX_ATTEMPTS = 2
@@ -96,6 +101,63 @@ _JSON_SCHEMA_RESPONSE_FORMAT: dict[str, Any] = {
                 "tips",
                 "flags",
             ],
+        },
+    },
+}
+
+_JSON_SCHEMA_PROGRAM_RESPONSE_FORMAT: dict[str, Any] = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "coach_program",
+        "strict": False,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "notes": {"type": ["string", "null"]},
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "title": {"type": "string"},
+                            "focus": {"type": "string"},
+                            "exercises": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {"type": "string"},
+                                        "name": {"type": "string"},
+                                        "role": {
+                                            "type": "string",
+                                            "enum": ["main", "variation", "accessory"],
+                                        },
+                                        "notes": {"type": ["string", "null"]},
+                                        "setTargets": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "reps": {"type": "integer"},
+                                                    "repsMax": {"type": ["integer", "null"]},
+                                                    "loadKg": {"type": ["number", "null"]},
+                                                    "rpeCap": {"type": ["number", "null"]},
+                                                },
+                                                "required": ["reps"],
+                                            },
+                                        },
+                                    },
+                                    "required": ["id", "name", "role", "setTargets"],
+                                },
+                            },
+                        },
+                        "required": ["id", "title", "exercises"],
+                    },
+                },
+            },
+            "required": ["name", "days"],
         },
     },
 }
@@ -237,6 +299,21 @@ def parse_model_plan(text: str) -> ModelPlan:
         raise PlanSchemaError(f"model JSON did not match the plan schema ({details})") from exc
 
 
+def parse_model_program(text: str) -> ProgramProposal:
+    """Parse + schema-validate raw model text into a strict program proposal."""
+    payload = extract_json_payload(text)
+    try:
+        return ProgramProposal.model_validate(payload)
+    except ValidationError as exc:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+            for error in exc.errors()[:5]
+        )
+        raise PlanSchemaError(
+            f"model JSON did not match the program schema ({details})"
+        ) from exc
+
+
 # ---------------------------------------------------------------------------
 # Profiles and results
 # ---------------------------------------------------------------------------
@@ -282,6 +359,17 @@ class LlmPlanResult:
     """A validated raw plan plus the provider that produced it."""
 
     plan: ModelPlan
+    provider: str
+    model: str
+    latency_ms: int
+    usage: TokenUsage
+
+
+@dataclass(frozen=True)
+class LlmProgramResult:
+    """A validated program proposal plus the provider that produced it."""
+
+    program: ProgramProposal
     provider: str
     model: str
     latency_ms: int
@@ -494,7 +582,13 @@ class _ProviderClient:
         self.backoff_seconds = max(0.0, backoff_seconds)
         self.transport = transport
 
-    async def complete(self, messages: list[dict[str, str]], *, deadline: float) -> ChatResult:
+    async def complete(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        deadline: float,
+        response_format: dict[str, Any] | None = None,
+    ) -> ChatResult:
         raise NotImplementedError  # pragma: no cover - abstract
 
     async def _post(
@@ -575,7 +669,13 @@ class _ProviderClient:
 class OpenAiCompatibleClient(_ProviderClient):
     """Client for any OpenAI-compatible ``/chat/completions`` endpoint."""
 
-    async def complete(self, messages: list[dict[str, str]], *, deadline: float) -> ChatResult:
+    async def complete(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        deadline: float,
+        response_format: dict[str, Any] | None = None,
+    ) -> ChatResult:
         url = _openai_chat_url(self.profile.base_url)
         headers = {"Content-Type": "application/json"}
         headers.update(_authorization_headers(self.profile.api_key))
@@ -584,7 +684,7 @@ class OpenAiCompatibleClient(_ProviderClient):
             "messages": messages,
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
-            "response_format": _JSON_SCHEMA_RESPONSE_FORMAT,
+            "response_format": response_format or _JSON_SCHEMA_RESPONSE_FORMAT,
         }
         response = await self._post(url, headers, payload, deadline=deadline)
         if response.status_code in (400, 404, 422):
@@ -614,7 +714,14 @@ class OpenAiCompatibleClient(_ProviderClient):
 class AnthropicClient(_ProviderClient):
     """Client for the native Anthropic ``/v1/messages`` endpoint."""
 
-    async def complete(self, messages: list[dict[str, str]], *, deadline: float) -> ChatResult:
+    async def complete(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        deadline: float,
+        response_format: dict[str, Any] | None = None,
+    ) -> ChatResult:
+        del response_format  # Anthropic uses prompt-only JSON instructions.
         url = _anthropic_messages_url(self.profile.base_url)
         headers = {
             "Content-Type": "application/json",
@@ -818,15 +925,109 @@ class LlmClient:
             )
         raise LlmUnavailableError(errors=errors, attempted=attempted)
 
+    async def generate_program(self, request: ProgramRequest) -> LlmProgramResult:
+        """Ask the configured providers for a program proposal, primary first."""
+        if not self._profiles:
+            raise LlmNotConfiguredError("No AI provider is configured on the server.")
+        messages = build_program_messages(request)
+        started = time.monotonic()
+        budget = self._settings.llm_timeout_seconds
+        errors: list[LlmProviderError] = []
+        attempted: list[ProviderProfile] = []
+        for profile in self._profiles:
+            attempted.append(profile)
+            remaining = budget - (time.monotonic() - started)
+            if remaining <= MIN_BUDGET_SECONDS:
+                errors.append(
+                    LlmProviderError(
+                        profile.name,
+                        "overall latency budget exhausted before this provider was tried",
+                        LlmFailureCategory.TIMEOUT,
+                    )
+                )
+                continue
+            deadline = time.monotonic() + remaining
+            try:
+                program, usage = await self._generate_program_with_profile(
+                    profile, messages, deadline
+                )
+            except LlmProviderError as exc:
+                errors.append(exc)
+                continue
+            return LlmProgramResult(
+                program=program,
+                provider=profile.name,
+                model=profile.model,
+                latency_ms=int((time.monotonic() - started) * 1000),
+                usage=usage,
+            )
+        raise LlmUnavailableError(errors=errors, attempted=attempted)
+
+    async def _generate_program_with_profile(
+        self,
+        profile: ProviderProfile,
+        messages: list[dict[str, str]],
+        deadline: float,
+    ) -> tuple[ProgramProposal, TokenUsage]:
+        client = self._make_client(profile)
+        try:
+            chat = await client.complete(
+                messages,
+                deadline=deadline,
+                response_format=_JSON_SCHEMA_PROGRAM_RESPONSE_FORMAT,
+            )
+        except LlmProviderError:
+            raise
+        try:
+            return parse_model_program(chat.text), chat.usage
+        except (PlanParseError, PlanSchemaError) as first_error:
+            if deadline - time.monotonic() <= MIN_BUDGET_SECONDS:
+                raise LlmProviderError(
+                    profile.name,
+                    f"model returned an invalid program ({first_error})",
+                    LlmFailureCategory.INVALID_JSON,
+                ) from first_error
+            repair_messages = _repair_messages(messages, chat.text, str(first_error))
+            try:
+                repaired = await client.complete(
+                    repair_messages,
+                    deadline=deadline,
+                    response_format=_JSON_SCHEMA_PROGRAM_RESPONSE_FORMAT,
+                )
+            except LlmProviderError as exc:
+                raise LlmProviderError(
+                    profile.name,
+                    f"model returned an invalid program and the repair call failed "
+                    f"({exc.reason})",
+                    exc.category,
+                ) from exc
+            try:
+                program = parse_model_program(repaired.text)
+            except (PlanParseError, PlanSchemaError) as second_error:
+                raise LlmProviderError(
+                    profile.name,
+                    f"model returned an invalid program after one repair retry "
+                    f"({second_error})",
+                    LlmFailureCategory.INVALID_JSON,
+                ) from second_error
+            usage = chat.usage.merged(repaired.usage)
+            return program, usage
+
     async def _generate_with_profile(
         self,
         profile: ProviderProfile,
         messages: list[dict[str, str]],
         deadline: float,
+        *,
+        response_format: dict[str, Any] | None = None,
     ) -> tuple[ModelPlan, TokenUsage]:
         client = self._make_client(profile)
         try:
-            chat = await client.complete(messages, deadline=deadline)
+            chat = await client.complete(
+                messages,
+                deadline=deadline,
+                response_format=response_format,
+            )
         except LlmProviderError:
             raise
         try:
@@ -890,7 +1091,7 @@ def _repair_messages(
             "role": "user",
             "content": (
                 "Your previous reply was rejected because it was not valid JSON for the "
-                f"required plan schema: {error}. Reply again with ONLY the corrected JSON "
+                f"required schema: {error}. Reply again with ONLY the corrected JSON "
                 "object. No markdown fences, no commentary."
             ),
         },

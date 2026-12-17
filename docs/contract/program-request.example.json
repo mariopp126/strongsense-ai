@@ -1,0 +1,32 @@
+{
+  "contractVersion": 1,
+  "locale": "en",
+  "profile": {
+    "goal": "strength",
+    "bodyCompositionDirection": null,
+    "experience": "intermediate",
+    "daysPerWeek": 4,
+    "sessionMinutes": 60,
+    "equipment": "full_gym",
+    "targetWeightKg": null,
+    "rateKgPerWeek": null,
+    "liftMaxKg": {
+      "squatKg": 140.0,
+      "benchKg": 100.0,
+      "deadliftKg": 180.0
+    },
+    "priorityMuscles": [],
+    "equipmentPreference": "no_preference",
+    "weakestLift": "bench",
+    "painAreas": [],
+    "meetDate": null
+  },
+  "catalogVersion": 1,
+  "constraints": {
+    "minDays": 2,
+    "maxDays": 6,
+    "maxExercisesPerDay": 8,
+    "maxSetsPerExercise": 20,
+    "maxLoadKg": 1000.0
+  }
+}
